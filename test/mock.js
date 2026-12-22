@@ -62,6 +62,7 @@ function createMock(port) {
     if (p === '/threads/TUSER/threads_publish') return json(res, 200, { id: 'tpost1' });
     if (p === '/threads/tpost1') return json(res, 200, { permalink: 'https://www.threads.net/@test/post/tpost1' });
     if (p === '/threads/tpost1/insights') return json(res, 200, { data: [{ name: 'views', values: [{ value: 300 }] }, { name: 'likes', values: [{ value: 20 }] }, { name: 'replies', values: [{ value: 3 }] }, { name: 'reposts', values: [{ value: 1 }] }, { name: 'quotes', values: [{ value: 1 }] }] });
+    if (p === '/threads/me') return json(res, 200, { id: 'TUSER', username: 'testthreads' });
     if (p === '/threads/TUSER') return json(res, 200, { username: 'testthreads' });
     if (p === '/threads/refresh_access_token') return json(res, 200, { access_token: 'newthreadstoken', expires_in: 5184000 });
 

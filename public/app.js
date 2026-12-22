@@ -607,7 +607,7 @@
     tiktok: { fields: [['clientKey', 'Client key'], ['clientSecret', 'Client secret', 1]], connect: '/oauth/tiktok/start', redirect: 'tiktok', who: (s) => s.displayName },
     facebook: { fields: [['pageId', 'Page ID'], ['token', 'Page access token', 1]] },
     instagram: { fields: [['igUserId', 'Instagram account ID'], ['token', 'Access token', 1]] },
-    threads: { fields: [['userId', 'Threads user ID'], ['token', 'Access token', 1]] },
+    threads: { fields: [['userId', 'Threads user ID (optional)'], ['token', 'Access token', 1]] },
   };
 
   function viewSettings() {

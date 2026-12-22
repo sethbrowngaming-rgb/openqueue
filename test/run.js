@@ -202,6 +202,21 @@ async function main() {
   log = await mockLog();
   check('Facebook was not posted twice', log.filter((l) => l.path === '/graph/v23.0/PAGE/feed').length === 1);
 
+  /* ------------------------------------------ Threads ID typed as a username */
+  console.log('\nThreads account ID');
+  await mockPost('/_reset');
+  await api('PUT', '/api/settings', { networks: { threads: { userId: 'sethb16o8' } } });
+  c = await api('POST', '/api/posts', { text: 'Username in the ID box', media: [], targets: targets(['threads']) });
+  const idU = c.data.post.id;
+  await api('POST', `/api/posts/${idU}/publish`);
+  const pU = await waitStatus(idU, ['published', 'failed', 'partial']);
+  check('a username in the Threads ID box is replaced by the real ID from the token', pU.status === 'published', JSON.stringify(pU.results.threads));
+  log = await mockLog();
+  check('the post went to the real account ID, not the username', log.some((l) => l.path === '/threads/TUSER/threads') && !log.some((l) => /sethb16o8/.test(l.path)));
+  check('the real ID was saved', JSON.parse(fs.readFileSync(path.join(DATA, 'db.json'), 'utf8')).settings.networks.threads.userId === 'TUSER');
+  r = await api('PUT', '/api/settings', { networks: { threads: { userId: '' } } });
+  check('Threads counts as connected with just a token', r.data.connected.threads === true);
+
   /* ------------------------------------------------ fatal error + manual retry */
   await mockPost('/_reset');
   await mockPost('/_rule', { match: '/graph/v23.0/PAGE/feed', method: 'POST', status: 400, body: { error: { message: 'Invalid OAuth access token.', code: 190 } }, times: 1 });
