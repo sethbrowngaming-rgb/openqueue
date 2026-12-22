@@ -64,7 +64,7 @@ YouTube's rules to know:
 
 ### TikTok
 
-1. Go to https://developers.tiktok.com, create an app, and add the **Login Kit** and **Content Posting API** products. Request the scopes `user.info.basic`, `video.publish`, `video.upload` and `video.list`.
+1. Go to https://developers.tiktok.com, create an app, and add the **Login Kit** and **Content Posting API** products. Request the scopes `user.info.basic`, `video.publish` and `video.list`.
 2. TikTok only accepts **https** redirect addresses. Set up the Public link below first, then add `https://YOUR-PUBLIC-ADDRESS/oauth/tiktok/callback` as the redirect URI in the TikTok app. OpenQueue shows the exact address on its Settings page.
 3. Paste the client key and secret into Settings under TikTok, press **Save**, then **Connect TikTok**.
 
