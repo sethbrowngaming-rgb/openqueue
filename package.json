@@ -7,6 +7,7 @@
   "engines": { "node": ">=22" },
   "scripts": {
     "start": "node server.js",
-    "test": "node test/run.js"
+    "test": "node test/run.js && node test/mcp.js",
+    "test:mcp": "node test/mcp.js"
   }
 }

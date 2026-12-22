@@ -11,11 +11,13 @@ Write one post, attach a video, pick the networks, pick a time. OpenQueue upload
 ## Start it
 
 1. Install Node.js 22 or newer (the LTS version from https://nodejs.org).
-2. Unzip this folder anywhere.
+2. Get the app: either download the zip and unzip it anywhere, or, with Git installed, run `git clone https://github.com/sethbrowngaming-rgb/openqueue.git`.
 3. Double-click `start.bat` (Windows) or run `./start.sh` (Mac or Linux). Your browser opens OpenQueue at http://localhost:3939.
 4. Keep the black console window open. Closing it stops OpenQueue.
 
 No `npm install` is needed. There are no dependencies.
+
+**On another computer.** Do the same steps there. Your network keys and posts are not in GitHub on purpose, because they live in the `data` folder, which is git-ignored. On the new computer you can either connect the networks again under Settings, or copy the whole `data` folder from the old PC (treat it as private, it holds your keys in plain text). Posts only go out from the computer that is running OpenQueue, so run it on one computer at a time. Free tunnel addresses and the TikTok and Google sign-in return addresses are per setup, so repeat the Public link steps on the new computer.
 
 ## Try it before connecting anything
 
@@ -95,6 +97,37 @@ Through the tunnel, only the files for your posts and the sign-in return pages a
 - If OpenQueue closed in the middle of an upload, that network is marked failed instead of being retried on its own. Check the network, then retry if it did not post. This avoids posting the same video twice.
 - **Analytics** pulls views, likes, comments and shares from each network a few times a day, and has a Refresh button.
 
+## Use it from Claude (optional)
+
+`mcp.js` lets a Claude chat on the same PC schedule posts in OpenQueue: "post this video to TikTok and YouTube tomorrow at 6 pm." It talks only to OpenQueue's own local address, so your network keys and tokens stay inside OpenQueue and Claude never sees them. It needs no installs.
+
+**Set it up (Claude desktop app, Windows or Mac):**
+
+1. Start OpenQueue as usual.
+2. In the Claude desktop app, open **Settings**, then **Developer**, then **Edit Config**. That opens `claude_desktop_config.json` (on Windows it lives at `%APPDATA%\Claude\claude_desktop_config.json`).
+3. Add OpenQueue under `mcpServers`, using the full path to `mcp.js` on this computer. On Windows, double every backslash:
+
+   ```json
+   {
+     "mcpServers": {
+       "openqueue": {
+         "command": "node",
+         "args": ["C:\\Users\\YOU\\openqueue\\mcp.js"]
+       }
+     }
+   }
+   ```
+
+   If the file already lists other servers, add the `openqueue` entry next to them with a comma between. If OpenQueue runs on another port, add `"env": { "OPENQUEUE_URL": "http://localhost:4000" }`.
+4. Quit the Claude desktop app completely and open it again. `openqueue` should show as running under Settings, Developer.
+5. In a chat, try: "Check OpenQueue's status." Then: "Schedule C:\Users\YOU\Videos\clip.mp4 to TikTok and Threads tomorrow at 6 pm with the caption ..."
+
+If Claude can't find `node`, put the full path to `node.exe` in `command`. If the server doesn't show up, look at the logs in `%APPDATA%\Claude\logs`.
+
+**What Claude can do through it:** check status, list posts, add a video or image from a file on this PC, create drafts, schedule or reschedule, take a post back to a draft, retry failed networks, and read analytics. It saves a draft unless you give it a time, and it refuses times in the past. Posting right now (`publish_now`) only works when you've told it to in the chat. The same rules as always apply: OpenQueue posts only while it is running and the PC is awake, and Threads and Instagram videos need a running tunnel.
+
+It works from chats in the desktop app on that PC. Chats on a phone or the web can use it only when they are linked to that PC through the desktop app, and never when the PC is off.
+
 ## Your data
 
 Everything is in the `data` folder next to the app: `db.json` (posts, settings, **your keys in plain text**) and `media` (uploaded files). A backup of `db.json` is kept for the last 7 days. Don't email or upload the `data` folder, and don't commit it to GitHub. The included `.gitignore` already skips it.
@@ -105,4 +138,4 @@ Under Settings you can add a Copyleaks email and API key. The composer then gets
 
 ## What was tested
 
-`npm test` runs the whole app against simulated YouTube, Instagram, Facebook, Threads, TikTok and Copyleaks servers: uploading, scheduling, publishing to all five, retries, a bad token, a crash during upload, missed posts, test mode, analytics, and the security checks. All of it passes. It has not been run against real accounts, so expect to adjust a field or two the first time each network goes live, and use Test connection after pasting each set of keys.
+`npm test` runs the whole app against simulated YouTube, Instagram, Facebook, Threads, TikTok and Copyleaks servers: uploading, scheduling, publishing to all five, retries, a bad token, a crash during upload, missed posts, test mode, analytics, and the security checks. All of it passes. The Claude connector has its own test (`npm run test:mcp`) that talks to it the way Claude does, against OpenQueue in test mode. Neither has been run against real accounts or inside the real Claude desktop app, so expect to adjust a field or two the first time each network goes live, and use Test connection after pasting each set of keys.
