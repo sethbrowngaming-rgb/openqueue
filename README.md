@@ -4,7 +4,7 @@ A social media scheduler that runs on your own PC, with no limit on how many pos
 
 Write one post, attach a video, pick the networks, pick a time. OpenQueue uploads it to YouTube, Instagram, TikTok, Facebook and Threads when the time comes, then shows how each post performed.
 
-**What "no limit" means.** OpenQueue never caps your posts. The networks still have their own rules (listed under each network below), such as YouTube's daily upload quota and TikTok keeping new apps private until they pass an audit.
+**What "no limit" means.** OpenQueue never caps your posts. The networks still have their own rules (listed under each network below), such as YouTube's daily upload quota and Facebook's cap of 30 Reels a day through the API and TikTok keeping new apps private until they pass an audit.
 
 **The one trade-off.** Posts go out only while OpenQueue is running on a PC that is awake and online. If it was closed at post time, it posts the missed items when you reopen it (within a window you set), or holds them for you to decide.
 
@@ -58,7 +58,7 @@ Threads and Instagram images fetch the file from a web address, so you also need
 
 YouTube's rules to know:
 
-- The default quota is 10,000 units a day and each upload costs about 1,600, so about 6 uploads a day.
+- The default quota is 100 uploads a day (uploads now have their own bucket, separate from the 10,000 units other calls share). Older guides say about 6 a day. Check the Quotas page in your Google Cloud project if you hit a limit.
 - Videos uploaded by an API project that has not passed Google's audit are locked to **private**. To make them public, fill in Google's "YouTube API Services Audit and Quota Extension" form. The same form is where you ask for more quota.
 - Short vertical videos of 3 minutes or less become Shorts. OpenQueue adds `#Shorts` to the description for you (you can turn that off in Settings).
 
