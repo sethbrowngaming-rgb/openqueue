@@ -35,6 +35,28 @@ function createMock(port) {
 
     // ---- Meta Graph (Facebook + Instagram)
     let m;
+    // Facebook sign-in: code -> short token -> long token -> the Pages this person manages.
+    if (/^\/graph\/v[\d.]+\/oauth\/access_token$/.test(p)) {
+      const q = url.searchParams;
+      if (q.get('client_id') !== 'APPID' || q.get('client_secret') !== 'APPSECRET') return json(res, 400, { error: { message: 'Invalid app credentials', code: 101 } });
+      if (q.get('grant_type') === 'fb_exchange_token') {
+        return q.get('fb_exchange_token') === 'SHORTUSER' ? json(res, 200, { access_token: 'LONGUSER', token_type: 'bearer' }) : json(res, 400, { error: { message: 'Bad short token', code: 190 } });
+      }
+      return q.get('code') === 'abc' && q.get('redirect_uri') ? json(res, 200, { access_token: 'SHORTUSER', token_type: 'bearer' }) : json(res, 400, { error: { message: 'Bad code', code: 100 } });
+    }
+    if (/^\/graph\/v[\d.]+\/me\/accounts$/.test(p)) {
+      if (url.searchParams.get('access_token') !== 'LONGUSER') return json(res, 401, { error: { message: 'Expected the long-lived token', code: 190 } });
+      return json(res, 200, { data: [{ id: 'PAGE', name: 'Test Page', access_token: 'fbtok', tasks: ['CREATE_CONTENT', 'MANAGE'], instagram_business_account: { id: 'IGUSER', username: 'testgram' } }] });
+    }
+    // Threads sign-in.
+    if (p === '/threadsauth/oauth/access_token' && req.method === 'POST') {
+      return body.code === 'tcode' && body.client_id === 'TAPP' && body.client_secret === 'TSECRET' && body.redirect_uri
+        ? json(res, 200, { access_token: 'shortth', user_id: 98765 }) : json(res, 400, { error_message: 'Bad Threads code' });
+    }
+    if (p === '/threadsauth/access_token') {
+      return url.searchParams.get('grant_type') === 'th_exchange_token' && url.searchParams.get('access_token') === 'shortth'
+        ? json(res, 200, { access_token: 'thtok', token_type: 'bearer', expires_in: 5183944 }) : json(res, 400, { error: { message: 'Bad exchange' } });
+    }
     if ((m = /^\/graph\/v[\d.]+\/(\w+)$/.exec(p)) && req.method === 'GET') {
       const id = m[1];
       if (id === 'PAGE') return json(res, 200, { name: 'Test Page', followers_count: 321 });

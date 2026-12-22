@@ -602,12 +602,30 @@
   }
 
   /* ------------------------------------------------------------- settings */
+  // fields: always shown. manual: tucked away, because the Connect button fills them in.
   const SETUP = {
-    youtube: { fields: [['clientId', 'Client ID'], ['clientSecret', 'Client secret', 1]], connect: '/oauth/google/start', redirect: 'google', who: (s) => s.channelTitle },
-    tiktok: { fields: [['clientKey', 'Client key'], ['clientSecret', 'Client secret', 1]], connect: '/oauth/tiktok/start', redirect: 'tiktok', who: (s) => s.displayName },
-    facebook: { fields: [['pageId', 'Page ID'], ['token', 'Page access token', 1]] },
-    instagram: { fields: [['igUserId', 'Instagram account ID'], ['token', 'Access token', 1]] },
-    threads: { fields: [['userId', 'Threads user ID (optional)'], ['token', 'Access token', 1]] },
+    youtube: { fields: [['clientId', 'Client ID'], ['clientSecret', 'Client secret', 1]], connect: '/oauth/google/start', redirect: 'google', where: 'Google Cloud app', who: (s) => s.channelTitle },
+    tiktok: { fields: [['clientKey', 'Client key'], ['clientSecret', 'Client secret', 1]], connect: '/oauth/tiktok/start', redirect: 'tiktok', where: 'TikTok app', who: (s) => s.displayName },
+    facebook: {
+      fields: [['appId', 'Meta App ID'], ['appSecret', 'Meta App secret', 1]],
+      manual: [['pageId', 'Page ID'], ['token', 'Page access token', 1], ['extraScopes', 'Extra permissions to ask for (comma separated)']],
+      connect: '/oauth/facebook/start', connectLabel: 'Facebook + Instagram', redirect: 'facebook', where: 'Meta app, under Facebook Login settings, in Valid OAuth Redirect URIs',
+      who: (s) => s.pageName,
+    },
+    instagram: {
+      fields: [],
+      manual: [['igUserId', 'Instagram account ID'], ['token', 'Access token', 1]],
+      connect: '/oauth/facebook/start', connectLabel: 'Instagram with Facebook',
+      note: 'Instagram signs in together with Facebook. Press the button here or on the Facebook card, and OpenQueue finds the Instagram account linked to your Page.',
+      who: (s) => (s.username ? '@' + s.username : ''),
+    },
+    threads: {
+      fields: [['appId', 'Threads App ID'], ['appSecret', 'Threads App secret', 1]],
+      manual: [['userId', 'Threads user ID'], ['token', 'Access token', 1]],
+      connect: '/oauth/threads/start', connectLabel: 'Threads', redirect: 'threads', where: 'Meta app, in the Threads use case settings, under Redirect Callback URLs',
+      note: 'Use the Threads App ID and secret from Use cases, Customize, Settings. They are not the same as the main Meta app ones.',
+      who: (s) => (s.username ? '@' + s.username : ''),
+    },
   };
 
   function viewSettings() {
@@ -616,19 +634,24 @@
       const cfg = SETUP[n];
       const net = s.networks[n];
       const ok = S.state.connected[n];
-      const signed = cfg.connect ? (n === 'youtube' ? !!net.refreshToken : !!(net.accessToken || net.refreshToken)) : ok;
+      const signed = cfg.connect ? (n === 'youtube' ? !!net.refreshToken : n === 'tiktok' ? !!(net.accessToken || net.refreshToken) : ok) : ok;
+      const alt = cfg.redirect && S.state.altRedirects ? S.state.altRedirects[cfg.redirect] : null;
+      const fieldHtml = ([k, label, secret]) => `<label class="field"><span>${label}</span>
+            <input type="${secret ? 'password' : 'text'}" autocomplete="off" data-s="networks.${n}.${k}" ${secret ? `placeholder="${net[k] ? 'Saved. Type to replace.' : ''}"` : `value="${esc(net[k])}"`}></label>`;
       return `<div class="panel" data-card="${n}">
         <div class="row"><span class="pip ${n}">${SHORT[n]}</span><h3>${NAME[n]}</h3><span class="grow"></span>
           <span class="${signed ? 'ok' : 'bad'}">${signed ? `\u2713 ${cfg.who && cfg.who(net) ? esc(cfg.who(net)) : 'Connected'}` : ok ? 'Keys saved, sign-in needed' : 'Not connected'}</span></div>
-        <div class="sgrid" style="margin-top:12px">
-          ${cfg.fields.map(([k, label, secret]) => `<label class="field"><span>${label}</span>
-            <input type="${secret ? 'password' : 'text'}" autocomplete="off" data-s="networks.${n}.${k}" ${secret ? `placeholder="${net[k] ? 'Saved. Type to replace.' : ''}"` : `value="${esc(net[k])}"`}></label>`).join('')}
-        </div>
+        ${cfg.note ? `<p class="hint" style="margin:10px 0 0">${esc(cfg.note)}</p>` : ''}
+        ${cfg.fields.length ? `<div class="sgrid" style="margin-top:12px">${cfg.fields.map(fieldHtml).join('')}</div>` : ''}
+        ${cfg.manual ? `<details style="margin-top:12px"><summary>Paste the keys by hand instead</summary><div class="sgrid" style="margin-top:8px">${cfg.manual.map(fieldHtml).join('')}</div></details>` : ''}
         ${n === 'tiktok' ? `<label class="field"><span>Default audience</span><select data-s="networks.tiktok.defaultPrivacy">${[['SELF_ONLY', 'Only me (required until TikTok approves your app)'], ['MUTUAL_FOLLOW_FRIENDS', 'Friends'], ['PUBLIC_TO_EVERYONE', 'Everyone']].map(([v, l]) => `<option value="${v}"${net.defaultPrivacy === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}
-        ${cfg.redirect ? `<div class="hint" style="margin-bottom:10px">Add this as an authorized redirect address in the ${n === 'youtube' ? 'Google Cloud' : 'TikTok'} app:
-          <div class="copy" style="margin-top:4px"><code>${esc(S.state.redirects[cfg.redirect])}</code></div></div>` : ''}
+        ${cfg.redirect ? `<div class="hint" style="margin:10px 0">Add this as an authorized redirect address in the ${cfg.where}:
+          <div class="copy" style="margin-top:4px"><code>${esc(S.state.redirects[cfg.redirect])}</code></div>
+          ${alt ? `<div style="margin-top:8px">If ${n === 'threads' ? 'Threads' : 'Meta'} refuses that address, add this one too and press <a href="${cfg.connect}?via=${alt.via}">${alt.via === 'tunnel' ? 'Connect through the tunnel' : 'Connect on this PC'}</a>:
+            <div class="copy" style="margin-top:4px"><code>${esc(alt.url)}</code></div></div>`
+            : n === 'threads' ? '<div style="margin-top:8px">If Threads refuses a localhost address, fill in the Public address (tunnel) near the bottom of this page, save, and this turns into an https address.</div>' : ''}</div>` : ''}
         <div class="actions"><button class="btn primary" data-save="${n}" type="button">Save</button>
-          ${cfg.connect ? `<a class="btn" href="${cfg.connect}">${signed ? 'Reconnect' : 'Connect'} ${NAME[n]}</a>` : ''}
+          ${cfg.connect ? `<a class="btn" href="${cfg.connect}">${signed ? 'Reconnect' : 'Connect'} ${cfg.connectLabel || NAME[n]}</a>` : ''}
           <button class="btn" data-test="${n}" type="button"${ok ? '' : ' disabled'}>Test connection</button>
           <button class="btn quiet danger" data-off="${n}" type="button"${ok ? '' : ' disabled'}>Disconnect</button>
           <span class="hint" data-msg="${n}"></span></div>

@@ -31,21 +31,25 @@ Each network needs a free developer app, because that is how any scheduler is al
 
 These work on your own accounts without Meta's app review, as long as you are an admin of the app.
 
-**Facebook Page and Instagram**
+You set the app up once. After that, connecting is a sign-in window, the same as the Google one: press **Connect**, sign in, and OpenQueue fetches the tokens and IDs itself. Nothing to copy out of the Graph API Explorer.
+
+**Facebook Page and Instagram (one sign-in)**
 
 1. Your Instagram account must be a Professional account (Business or Creator) linked to your Facebook Page.
-2. Go to https://developers.facebook.com, create an app (type Business), and add yourself as an admin.
-3. Open the Graph API Explorer. Pick your app and generate a user token with these permissions: `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `instagram_basic`, `instagram_content_publish`, `instagram_manage_insights`, `business_management`.
-4. Exchange it for a long-lived token (the Access Token Debugger has an "Extend Access Token" button).
-5. In the Explorer, call `me/accounts` with the long-lived token. Copy your Page's `id` and `access_token`. A Page token made this way does not expire.
-6. Call `PAGE_ID?fields=instagram_business_account` to get your Instagram account ID.
-7. In OpenQueue Settings, put the Page ID and Page token under Facebook. Put the Instagram account ID and the same Page token under Instagram. Press **Test connection** on each.
+2. Go to https://developers.facebook.com, create an app (type Business), and add yourself as an admin. Add the **Facebook Login** product or use case.
+3. In the app's **Settings, Basic**, copy the **App ID** and **App secret**. Paste them into OpenQueue Settings, on the Facebook card, and press **Save**.
+4. In the Meta app, under **Facebook Login, Settings**, add the address shown on the Facebook card to **Valid OAuth Redirect URIs** and save. While the app is in Development mode, Meta normally allows a `localhost` address like this one. If Meta refuses it, add the second (tunnel) address shown on the card as well and use **Connect through the tunnel**.
+5. Press **Connect Facebook + Instagram**. Sign in, choose your Page and Instagram account, and allow every permission. If you have several Pages, OpenQueue asks which one to use.
+6. OpenQueue fills in the Page ID, a long-lived Page token and the Instagram account ID for you. A Page token made this way does not expire. Press **Test connection** on both cards.
 
-**Threads**
+If you would rather paste keys by hand, open **Paste the keys by hand instead** on the card. The old route (Graph API Explorer, `me/accounts`) still works.
 
-1. In the same Meta app, add the Threads use case and add your Threads account as a Threads tester. Accept the invite in the Threads app.
-2. Generate a Threads user access token from the app dashboard, and find your Threads user ID (`GET https://graph.threads.net/v1.0/me?fields=id,username`).
-3. Paste both into Settings under Threads.
+**Threads (one sign-in)**
+
+1. In the same Meta app, add the **Access the Threads API** use case, and add your Threads account as a Threads tester. Accept the invite in the Threads app.
+2. Open **Use cases, Customize, Settings** for Threads. Copy the **Threads App ID** and **Threads App secret** (they differ from the main app's). Paste them into the Threads card in OpenQueue and press **Save**.
+3. In that same Threads settings page, add the address shown on the Threads card under **Redirect Callback URLs**. Threads is picky about addresses and may want an https one, so fill in the **Public link** below first and OpenQueue will show you the tunnel address.
+4. Press **Connect Threads** and approve. OpenQueue stores a 60-day token and your numeric Threads ID.
 
 Threads tokens last 60 days. OpenQueue refreshes yours monthly while it runs, so open it at least once a month.
 
@@ -76,7 +80,7 @@ TikTok's rules to know: until TikTok approves your app in its audit, every post 
 
 Twitch has no API for posting to it, so it is not included.
 
-## Public link (for Threads, Instagram images and TikTok sign-in)
+## Public link (for Threads, Instagram images, and the TikTok and Threads sign-ins)
 
 Threads and Instagram images download the file from a web address. To allow that, run a free tunnel while OpenQueue runs:
 
@@ -138,4 +142,4 @@ Under Settings you can add a Copyleaks email and API key. The composer then gets
 
 ## What was tested
 
-`npm test` runs the whole app against simulated YouTube, Instagram, Facebook, Threads, TikTok and Copyleaks servers: uploading, scheduling, publishing to all five, retries, a bad token, a crash during upload, missed posts, test mode, analytics, and the security checks. All of it passes. The Claude connector has its own test (`npm run test:mcp`) that talks to it the way Claude does, against OpenQueue in test mode. Neither has been run against real accounts or inside the real Claude desktop app, so expect to adjust a field or two the first time each network goes live, and use Test connection after pasting each set of keys.
+`npm test` runs the whole app against simulated YouTube, Instagram, Facebook, Threads, TikTok and Copyleaks servers: uploading, scheduling, publishing to all five, the Facebook, Instagram and Threads sign-in buttons, retries, a bad token, a crash during upload, missed posts, test mode, analytics, and the security checks. All of it passes. The Claude connector has its own test (`npm run test:mcp`) that talks to it the way Claude does, against OpenQueue in test mode. Neither has been run against real accounts or inside the real Claude desktop app, so expect to adjust a field or two the first time each network goes live, and use Test connection after pasting each set of keys.

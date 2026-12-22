@@ -126,6 +126,12 @@ function state() {
     redirects: {
       google: oauth.redirectUri(s, 'google', PORT),
       tiktok: oauth.redirectUri(s, 'tiktok', PORT),
+      facebook: oauth.redirectUri(s, 'facebook', PORT),
+      threads: oauth.redirectUri(s, 'threads', PORT),
+    },
+    altRedirects: {
+      facebook: oauth.altRedirect(s, 'facebook', PORT),
+      threads: oauth.altRedirect(s, 'threads', PORT),
     },
     labels: posts.LABELS,
   };
@@ -312,26 +318,56 @@ function page(res, title, message, ok) {
 <p><a style="color:${ok ? '#ebe9e4' : '#f18a59'}" href="${back}">Back to OpenQueue settings</a></p></div>`);
 }
 
+const PROVIDER_NAME = { google: 'YouTube', tiktok: 'TikTok', facebook: 'Facebook', threads: 'Threads' };
+const clean = (v) => String(v).replace(/[<>&"]/g, '');
+const BACK = 'You can close this tab and go back to OpenQueue.';
+
+function pickerPage(res, id, pages) {
+  const links = pages.map((p, i) => `<p><a style="color:#ebe9e4;font-size:1.05rem" href="http://localhost:${PORT}/oauth/facebook/pick?id=${id}&n=${i}">${clean(p.name)}</a></p>`).join('');
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+  res.end(`<!doctype html><meta charset="utf-8"><title>Choose a Page</title>
+<body style="font:16px system-ui;background:#121416;color:#ebe9e4;display:grid;place-items:center;height:100vh;margin:0">
+<div style="max-width:30rem;padding:2rem"><h1 style="font-size:1.4rem;margin:0 0 .75rem">Which Page should OpenQueue post to?</h1>
+<p style="color:#a0a6af;line-height:1.5">Facebook shared more than one. Pick one. You can come back and change it any time.</p>${links}</div>`);
+}
+
+function facebookMessage(r) {
+  const out = [`Page "${clean(r.page)}" is connected.`];
+  out.push(r.instagram
+    ? `Instagram @${clean(r.instagram)} is connected too.`
+    : 'No Instagram account is linked to that Page, so Instagram was left as it was.');
+  if (!r.canPost) out.push('Heads up: this Facebook login is not allowed to create content on that Page, so posts will fail. Ask a Page admin to give you full control, then connect again.');
+  out.push(BACK);
+  return out.join(' ');
+}
+
 async function oauthCallback(req, res, url, provider) {
   const code = url.searchParams.get('code');
   const stateParam = url.searchParams.get('state');
-  const err = url.searchParams.get('error_description') || url.searchParams.get('error');
-  if (err) return page(res, 'Sign-in was cancelled', String(err).replace(/[<>&]/g, ''), false);
-  if (!code || !oauth.takeState(stateParam, provider)) {
-    return page(res, 'That sign-in link expired', 'Start again from Settings in OpenQueue.', false);
-  }
+  const err = url.searchParams.get('error_description') || url.searchParams.get('error_message') || url.searchParams.get('error');
+  if (err) return page(res, 'Sign-in was cancelled', clean(err), false);
+  const rec = code ? oauth.takeState(stateParam, provider) : null;
+  if (!rec) return page(res, 'That sign-in link expired', 'Start again from Settings in OpenQueue.', false);
   try {
+    let message = BACK;
     if (provider === 'google') {
-      await oauth.googleCallback(db.settings, PORT, code);
+      await oauth.googleCallback(db.settings, PORT, code, rec.redirect);
       store.save();
       try { db.settings.networks.youtube.channelTitle = (await networks.drivers.youtube.check(networks.makeCtx(db.settings, 'youtube'))).replace(/^Channel: /, ''); } catch { /* shown on next check */ }
+    } else if (provider === 'tiktok') {
+      await oauth.tiktokCallback(db.settings, PORT, code, rec.redirect);
+    } else if (provider === 'facebook') {
+      const r = await oauth.facebookCallback(db.settings, rec, code);
+      if (r.pick) return pickerPage(res, r.pick, r.pages);
+      message = facebookMessage(r);
     } else {
-      await oauth.tiktokCallback(db.settings, PORT, code);
+      const r = await oauth.threadsCallback(db.settings, rec, code);
+      message = `Signed in as @${clean(r.username)}. ${BACK}`;
     }
     store.save();
-    return page(res, `${provider === 'google' ? 'YouTube' : 'TikTok'} connected`, 'You can close this tab and go back to OpenQueue.', true);
+    return page(res, `${PROVIDER_NAME[provider]} connected`, message, true);
   } catch (e) {
-    return page(res, 'Could not finish signing in', String(e.message).replace(/[<>&]/g, ''), false);
+    return page(res, 'Could not finish signing in', clean(e.message), false);
   }
 }
 
@@ -347,7 +383,7 @@ async function handle(req, res) {
     if (!media) return send(res, 404, { error: 'Not found.' });
     return serveFile(req, res, path.join(store.MEDIA_DIR, media.file), mimeOfMedia(media.file));
   }
-  m = /^\/oauth\/(google|tiktok)\/callback$/.exec(p);
+  m = /^\/oauth\/(google|tiktok|facebook|threads)\/callback$/.exec(p);
   if (m && req.method === 'GET') return oauthCallback(req, res, url, m[1]);
 
   if (!isLocal(req)) return send(res, 403, { error: 'OpenQueue only answers on the PC it runs on.' });
@@ -356,13 +392,27 @@ async function handle(req, res) {
     return send(res, 403, { error: 'Blocked a request that did not come from the OpenQueue page.' });
   }
 
-  m = /^\/oauth\/(google|tiktok)\/start$/.exec(p);
+  m = /^\/oauth\/(google|tiktok|facebook|threads)\/start$/.exec(p);
   if (m && req.method === 'GET') {
     try {
-      const target = m[1] === 'google' ? oauth.googleStart(db.settings, PORT) : oauth.tiktokStart(db.settings, PORT);
-      res.writeHead(302, { Location: target });
+      const via = url.searchParams.get('via') || '';
+      const starters = {
+        google: () => oauth.googleStart(db.settings, PORT),
+        tiktok: () => oauth.tiktokStart(db.settings, PORT),
+        facebook: () => oauth.facebookStart(db.settings, PORT, via),
+        threads: () => oauth.threadsStart(db.settings, PORT, via),
+      };
+      res.writeHead(302, { Location: starters[m[1]]() });
       return res.end();
-    } catch (e) { return page(res, 'Not ready to connect', String(e.message).replace(/[<>&]/g, ''), false); }
+    } catch (e) { return page(res, 'Not ready to connect', clean(e.message), false); }
+  }
+
+  if (p === '/oauth/facebook/pick' && req.method === 'GET') {
+    try {
+      const r = oauth.facebookPick(db.settings, url.searchParams.get('id') || '', Number(url.searchParams.get('n')));
+      store.save();
+      return page(res, 'Facebook connected', facebookMessage(r), true);
+    } catch (e) { return page(res, 'Could not finish signing in', clean(e.message), false); }
   }
 
   m = /^\/media\/([^/]+)$/.exec(p);

@@ -25,7 +25,7 @@ function startApp() {
   child = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
     env: {
       ...process.env, PORT: String(APP), OQ_DATA: DATA, OQ_TICK_MS: '300', OQ_POLL_MS: '40', OQ_BACKOFF_MS: '700',
-      OQ_BASE_GRAPH: `${base}/graph`, OQ_BASE_GRAPH_VIDEO: `${base}/graphvideo`, OQ_BASE_THREADS: `${base}/threads`,
+      OQ_BASE_GRAPH: `${base}/graph`, OQ_BASE_GRAPH_VIDEO: `${base}/graphvideo`, OQ_BASE_THREADS: `${base}/threads`, OQ_BASE_THREADS_OAUTH: `${base}/threadsauth`,
       OQ_BASE_GOOGLE_API: `${base}/gapi`, OQ_BASE_GOOGLE_OAUTH: `${base}/gtoken`, OQ_BASE_TIKTOK: `${base}/tt`,
       OQ_BASE_COPYLEAKS_ID: `${base}/cl-id`, OQ_BASE_COPYLEAKS: `${base}/cl-api`,
     },
@@ -216,6 +216,83 @@ async function main() {
   check('the real ID was saved', JSON.parse(fs.readFileSync(path.join(DATA, 'db.json'), 'utf8')).settings.networks.threads.userId === 'TUSER');
   r = await api('PUT', '/api/settings', { networks: { threads: { userId: '' } } });
   check('Threads counts as connected with just a token', r.data.connected.threads === true);
+
+  /* --------------------------------------------------- sign-in buttons */
+  console.log('\nSign-in buttons (Facebook, Instagram, Threads)');
+  const dbNets = () => JSON.parse(fs.readFileSync(path.join(DATA, 'db.json'), 'utf8')).settings.networks;
+  const hop = (p) => fetch(`http://localhost:${APP}${p}`, { redirect: 'manual' });
+  const startFb = async (via) => {
+    const res = await hop(`/oauth/facebook/start${via ? `?via=${via}` : ''}`);
+    return { res, loc: res.headers.get('location') ? new URL(res.headers.get('location')) : null };
+  };
+
+  let s0 = await hop('/oauth/facebook/start');
+  check('Facebook asks for the app keys before signing in', s0.status === 200 && /App ID/.test(await s0.text()));
+  await api('PUT', '/api/settings', { networks: { facebook: { appId: 'APPID', appSecret: 'APPSECRET' }, threads: { appId: 'TAPP', appSecret: 'TSECRET' } } });
+
+  let { res: fr, loc } = await startFb();
+  const scopes = (loc && loc.searchParams.get('scope') || '').split(',');
+  check('Facebook opens its own sign-in window', fr.status === 302 && loc.hostname === 'www.facebook.com' && loc.searchParams.get('client_id') === 'APPID');
+  check('it asks for every permission posting needs', ['pages_show_list', 'pages_read_engagement', 'pages_manage_posts', 'instagram_content_publish'].every((x) => scopes.includes(x)));
+  check('it comes back to this PC by default', loc.searchParams.get('redirect_uri') === `http://localhost:${APP}/oauth/facebook/callback`);
+  check('it can come back through the tunnel instead', (await startFb('tunnel')).loc.searchParams.get('redirect_uri') === 'https://tunnel.example.test/oauth/facebook/callback');
+  check('the state shows both addresses to add in the Meta app', (await api('GET', '/api/state')).data.altRedirects.facebook.url === 'https://tunnel.example.test/oauth/facebook/callback');
+
+  // Signing in as someone who may not create content on the Page: connects, but warns.
+  await mockPost('/_reset');
+  await mockPost('/_rule', { match: '/me/accounts', status: 200, body: { data: [{ id: 'PAGE', name: 'Test Page', access_token: 'fbtok', tasks: ['ANALYZE'], instagram_business_account: { id: 'IGUSER', username: 'testgram' } }] } });
+  ({ loc } = await startFb());
+  let html = await (await hop(`/oauth/facebook/callback?code=abc&state=${loc.searchParams.get('state')}`)).text();
+  check('a login that cannot post is warned about', /not allowed to create content/.test(html), html.slice(0, 300));
+
+  // Several Pages: the person chooses.
+  await mockPost('/_reset');
+  await mockPost('/_rule', { match: '/me/accounts', status: 200, body: { data: [
+    { id: 'PAGE', name: 'Test Page', access_token: 'fbtok', tasks: ['CREATE_CONTENT'], instagram_business_account: { id: 'IGUSER', username: 'testgram' } },
+    { id: 'OTHER', name: 'Other Page', access_token: 'othertok', tasks: ['CREATE_CONTENT'] },
+  ] } });
+  ({ loc } = await startFb());
+  html = await (await hop(`/oauth/facebook/callback?code=abc&state=${loc.searchParams.get('state')}`)).text();
+  const pickLink = /pick\?id=([a-f0-9]+)&n=1/.exec(html);
+  check('with two Pages the person is asked which one', /Other Page/.test(html) && /Test Page/.test(html) && !!pickLink);
+  html = await (await hop(`/oauth/facebook/pick?id=${pickLink[1]}&n=1`)).text();
+  check('the chosen Page is saved', dbNets().facebook.pageId === 'OTHER' && dbNets().facebook.token === 'othertok' && /Other Page/.test(html));
+  check('an Instagram account set up before keeps working through the new Page token', dbNets().instagram.igUserId === 'IGUSER' && dbNets().instagram.token === 'othertok');
+  check('a choice link works only once', /expired/.test(await (await hop(`/oauth/facebook/pick?id=${pickLink[1]}&n=1`)).text()));
+
+  // The normal case: one Page with an Instagram account.
+  await mockPost('/_reset');
+  ({ loc } = await startFb());
+  const fbState = loc.searchParams.get('state');
+  fr = await hop(`/oauth/facebook/callback?code=abc&state=${fbState}`);
+  html = await fr.text();
+  check('Facebook sign-in finishes', fr.status === 200 && /Test Page/.test(html) && /@testgram/.test(html), html.slice(0, 300));
+  check('Page ID, Page token and Instagram account were all filled in', dbNets().facebook.pageId === 'PAGE' && dbNets().facebook.pageName === 'Test Page' && dbNets().facebook.token === 'fbtok' && dbNets().instagram.igUserId === 'IGUSER' && dbNets().instagram.username === 'testgram' && dbNets().instagram.token === 'fbtok');
+  log = await mockLog();
+  check('the short sign-in was swapped for a long-lived one first', log.some((l) => l.query.grant_type === 'fb_exchange_token' && l.query.fb_exchange_token === 'SHORTUSER'));
+  check('the same sign-in link cannot be used twice', /expired/.test(await (await hop(`/oauth/facebook/callback?code=abc&state=${fbState}`)).text()));
+  check('a made-up link is refused', /expired/.test(await (await hop('/oauth/facebook/callback?code=abc&state=nope')).text()));
+  check('cancelling is handled', /cancelled/i.test(await (await hop('/oauth/facebook/callback?error=access_denied&error_description=No')).text()));
+  r = await api('POST', '/api/networks/facebook/check');
+  check('Facebook Test connection passes with what sign-in saved', r.status === 200 && /Test Page/.test(r.data.label), JSON.stringify(r.data));
+  r = await api('POST', '/api/networks/instagram/check');
+  check('Instagram Test connection passes too', r.status === 200 && /testgram/.test(r.data.label), JSON.stringify(r.data));
+  check('the app secret is never sent back to the page', (await api('GET', '/api/state')).data.settings.networks.facebook.appSecret !== 'APPSECRET');
+
+  // Threads: https address by default (it wants one), this PC on request.
+  const thStart = await hop('/oauth/threads/start');
+  const tl = new URL(thStart.headers.get('location'));
+  check('Threads opens its own sign-in window', thStart.status === 302 && /threads\.(com|net)$/.test(tl.hostname) && tl.searchParams.get('client_id') === 'TAPP');
+  check('Threads asks to post and read numbers', ['threads_basic', 'threads_content_publish', 'threads_manage_insights'].every((x) => tl.searchParams.get('scope').split(',').includes(x)));
+  check('Threads comes back through the tunnel when one is set', tl.searchParams.get('redirect_uri') === 'https://tunnel.example.test/oauth/threads/callback');
+  check('and through this PC on request', new URL((await hop('/oauth/threads/start?via=local')).headers.get('location')).searchParams.get('redirect_uri') === `http://localhost:${APP}/oauth/threads/callback`);
+  await mockPost('/_reset');
+  html = await (await hop(`/oauth/threads/callback?code=tcode&state=${tl.searchParams.get('state')}`)).text();
+  check('Threads sign-in finishes', /Threads connected/.test(html) && /@testthreads/.test(html), html.slice(0, 300));
+  check('the long-lived token, numeric ID and name were saved', dbNets().threads.token === 'thtok' && dbNets().threads.userId === 'TUSER' && dbNets().threads.username === 'testthreads' && !!dbNets().threads.tokenRefreshedAt);
+  r = await api('POST', '/api/networks/threads/check');
+  check('Threads Test connection passes', r.status === 200 && /testthreads/.test(r.data.label), JSON.stringify(r.data));
+  check('Threads refuses a bad code with a readable message', /Could not finish/.test(await (await hop(`/oauth/threads/callback?code=bad&state=${(await (async () => { const t = await hop('/oauth/threads/start'); return new URL(t.headers.get('location')).searchParams.get('state'); })())}`)).text()));
 
   /* ------------------------------------------------ fatal error + manual retry */
   await mockPost('/_reset');
