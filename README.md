@@ -4,7 +4,7 @@ A social media scheduler that runs on your own PC, with no limit on how many pos
 
 Write one post, attach a video, pick the networks, pick a time. OpenQueue uploads it to YouTube, Instagram, TikTok, Facebook and Threads when the time comes, then shows how each post performed.
 
-**What "no limit" means.** OpenQueue never caps your posts. The networks still have their own rules (listed under each network below), such as YouTube's daily upload quota and Facebook's cap of 30 Reels a day through the API and TikTok keeping new apps private until they pass an audit.
+**What "no limit" means.** OpenQueue never caps your posts. The networks still have their own rules (listed under each network below), such as YouTube's daily upload quota, Facebook's cap of 30 API-posted Reels a day, and TikTok keeping new apps private until they pass an audit.
 
 **The one trade-off.** Posts go out only while OpenQueue is running on a PC that is awake and online. If it was closed at post time, it posts the missed items when you reopen it (within a window you set), or holds them for you to decide.
 
