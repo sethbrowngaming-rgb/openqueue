@@ -1,12 +1,12 @@
 # OpenQueue
 
-A social media scheduler that runs on your own PC, with no limit on how many posts you can schedule.
+A social media scheduler with no limit on how many posts you can schedule. Run it on your own PC, or put it on the web so it works from any device and posts while your PC is off.
 
 Write one post, attach a video, pick the networks, pick a time. OpenQueue uploads it to YouTube, Instagram, TikTok, Facebook and Threads when the time comes, then shows how each post performed.
 
 **What "no limit" means.** OpenQueue never caps your posts. The networks still have their own rules (listed under each network below), such as YouTube's daily upload quota, Facebook's cap of 30 API-posted Reels a day, and TikTok keeping new apps private until they pass an audit.
 
-**The one trade-off.** Posts go out only while OpenQueue is running on a PC that is awake and online. If it was closed at post time, it posts the missed items when you reopen it (within a window you set), or holds them for you to decide.
+**The one trade-off on a PC.** Posts go out only while OpenQueue is running on a PC that is awake and online. If it was closed at post time, it posts the missed items when you reopen it (within a window you set), or holds them for you to decide. Running it on the web (below) removes that trade-off, for a small monthly cost.
 
 ## Start it
 
@@ -18,6 +18,48 @@ Write one post, attach a video, pick the networks, pick a time. OpenQueue upload
 No `npm install` is needed. There are no dependencies.
 
 **On another computer.** Do the same steps there. Your network keys and posts are not in GitHub on purpose, because they live in the `data` folder, which is git-ignored. On the new computer you can either connect the networks again under Settings, or copy the whole `data` folder from the old PC (treat it as private, it holds your keys in plain text). Posts only go out from the computer that is running OpenQueue, so run it on one computer at a time. Free tunnel addresses and the TikTok and Google sign-in return addresses are per setup, so repeat the Public link steps on the new computer.
+
+## Run it on the web (hosted mode)
+
+Hosted mode runs OpenQueue on a server instead of your PC. You open it from any browser, sign in with a password, and posts go out even when your PC is off. No download, no tunnel: the server's own https address does the tunnel's job, and it stays the same.
+
+**What it costs.** It has to be a server that stays awake and keeps its files. On Render that is the $7/month Starter instance plus a disk at $0.25 per GB per month (the setup asks for 5 GB, about $1.25). Render's free instances sleep after 15 minutes without a visit and lose their files when they restart, so they cannot run a scheduler. Prices change, so check https://render.com/pricing.
+
+**What you trade.** Your network keys and your videos live on that server's disk, not only on your PC. Protect it with a long, unique password. Anyone who has the password can post to your accounts.
+
+**Deploy it on Render**
+
+1. Make a free account at https://render.com and add a payment card. You have to do this yourself.
+2. Press this button, or open https://render.com/deploy?repo=https://github.com/sethbrowngaming-rgb/openqueue :
+
+   [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/sethbrowngaming-rgb/openqueue)
+
+3. Render shows the service it is about to create (one web service and one 5 GB disk) and asks for **OQ_PASSWORD**. Type a password of at least 12 characters. Use something you do not use anywhere else, since the login page is on the public internet. Approve the deploy.
+4. Wait until the service says **Live**, then open the `https://openqueue-....onrender.com` address at the top of its page. Sign in with your password.
+5. Go to **Settings**. Every network card now shows an https redirect address that starts with your server's address. Add those in each developer portal the same way the setup guide describes, then press **Connect**. There is no tunnel to run and nothing to update when it restarts.
+
+If the repo is private, Render's GitHub App has to be installed on it first, or the button cannot read it.
+
+**Day to day**
+
+- Sign in from any device. **Sign out** is in the top bar. Five wrong passwords from one place lock that place out for 15 minutes. Changing `OQ_PASSWORD` in Render signs every device out.
+- Big videos upload in 16 MB pieces, because the host's front door can refuse one huge request. A dropped connection retries each piece.
+- **To update OpenQueue:** in Render, open the service, press **Manual Deploy**, then **Deploy latest commit**. The server restarts briefly. Posts that came due during the restart go out afterwards, within the catch-up window in Settings.
+- Run only one copy. A service with a disk cannot be scaled to several copies.
+- The Claude connector (`mcp.js`) works with the PC version only. It has no way to sign in to a hosted server yet.
+
+**Other hosts.** The `Dockerfile` runs on any Docker host (a VPS, Fly.io, Railway). Set these environment variables and give `OQ_DATA` a disk that survives restarts:
+
+| Setting | What it does |
+|---|---|
+| `OQ_HOSTED=1` | Turns hosted mode on. Already set in the Dockerfile. |
+| `OQ_PASSWORD` | The login password, 12 or more characters. The server refuses to start without it. |
+| `OQ_PUBLIC_URL` | The server's own https address. Render fills this in for you. Elsewhere, set it. |
+| `OQ_DATA` | Folder for the database and videos. Put it on a persistent disk. |
+| `PORT` | The port to listen on. Most hosts set it. |
+| `OQ_SESSION_SECRET` | Optional extra secret mixed into the login cookie. |
+
+Put it behind https. The login cookie is marked secure when the public address starts with `https`.
 
 ## Try it before connecting anything
 
@@ -84,6 +126,8 @@ Twitch has no API for posting to it, so it is not included.
 
 ## Public link (for Threads, Instagram images, and the TikTok and Threads sign-ins)
 
+*Running it on the web? Skip this section. The server's own address is the public link.*
+
 Threads and Instagram images download the file from a web address. To allow that, run a free tunnel while OpenQueue runs:
 
 ```
@@ -136,6 +180,8 @@ It works from chats in the desktop app on that PC. Chats on a phone or the web c
 
 ## Your data
 
+*On a hosted server, this folder is the disk mounted at `OQ_DATA` (`/data` on Render). It holds your keys too, so treat the server like a safe.*
+
 Everything is in the `data` folder next to the app: `db.json` (posts, settings, **your keys in plain text**) and `media` (uploaded files). A backup of `db.json` is kept for the last 7 days. Don't email or upload the `data` folder, and don't commit it to GitHub. The included `.gitignore` already skips it.
 
 ## Optional Copyleaks check
@@ -143,5 +189,7 @@ Everything is in the `data` folder next to the app: `db.json` (posts, settings, 
 Under Settings you can add a Copyleaks email and API key. The composer then gets a **Check with Copyleaks** button that scores a caption as AI-written or human-written, and you can choose to hold posts that score above a limit. It needs captions of 255 characters or more. This part was written from Copyleaks' documentation and has only been tested against a simulated server, so try it on a sample caption first.
 
 ## What was tested
+
+`npm test` also starts the app in hosted mode and checks that nothing is reachable without the password, the wrong-password lockout, the login cookie, uploads in pieces, and that every sign-in address becomes the server's https address. The Dockerfile and `render.yaml` have not been run on a real Render account or built into an image here, so the first deploy is the real test.
 
 `npm test` runs the whole app against simulated YouTube, Instagram, Facebook, Threads, TikTok and Copyleaks servers: uploading, scheduling, publishing to all five, the Facebook, Instagram and Threads sign-in buttons, retries, a bad token, a crash during upload, missed posts, test mode, analytics, and the security checks. All of it passes. The Claude connector has its own test (`npm run test:mcp`) that talks to it the way Claude does, against OpenQueue in test mode. Neither has been run against real accounts or inside the real Claude desktop app, so expect to adjust a field or two the first time each network goes live, and use Test connection after pasting each set of keys.

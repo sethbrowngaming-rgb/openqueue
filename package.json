@@ -1,13 +1,14 @@
 {
   "name": "openqueue",
   "version": "1.0.0",
-  "description": "A social media scheduler with no post limits. Runs on your own PC.",
+  "description": "A social media scheduler with no post limits. Runs on your own PC or on a server.",
   "private": true,
   "license": "MIT",
   "engines": { "node": ">=22" },
   "scripts": {
     "start": "node server.js",
-    "test": "node test/run.js && node test/mcp.js",
+    "test": "node test/run.js && node test/mcp.js && node test/hosted.js",
+    "test:hosted": "node test/hosted.js",
     "test:mcp": "node test/mcp.js"
   }
 }

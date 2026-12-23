@@ -1,0 +1,21 @@
+# Render Blueprint: one always-on web service with a small disk for your posts, videos and keys.
+# Render asks you for OQ_PASSWORD (the password for the OpenQueue login page) when you deploy.
+services:
+  - type: web
+    name: openqueue
+    runtime: docker
+    plan: 0.5c-512mb        # the $7/month instance. Free instances sleep and lose their files.
+    region: oregon
+    healthCheckPath: /healthz
+    autoDeployTrigger: "off" # update from the Render dashboard (Manual Deploy) when you choose
+    disk:
+      name: openqueue-data
+      mountPath: /data
+      sizeGB: 5
+    envVars:
+      - key: OQ_HOSTED
+        value: "1"
+      - key: OQ_DATA
+        value: /data
+      - key: OQ_PASSWORD
+        sync: false

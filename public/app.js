@@ -35,6 +35,7 @@
       body: body ? JSON.stringify(body) : undefined,
     });
     const data = await res.json().catch(() => ({}));
+    if (res.status === 401 && data.login) { location.href = '/login'; throw new Error('Signing you out. Sign in again.'); }
     if (!res.ok) { const e = new Error(data.error || `Request failed (${res.status})`); e.data = data; throw e; }
     return data;
   }
@@ -68,6 +69,7 @@
     $$('.top nav a').forEach((a) => a.classList.toggle('on', a.dataset.nav === route || (route === 'post' && a.dataset.nav === 'calendar')));
 
     const st = S.state;
+    $('#signout').hidden = !(st && st.hosted);
     const banner = [];
     if (st && st.dry) banner.push('<div class="banner test"><b>Test mode is on.</b> Nothing is sent to any network. <a href="#/settings">Turn it off in Settings</a> when you are ready to post for real.</div>');
     else if (st && !NETS.some((n) => st.connected[n])) banner.push('<div class="banner">No networks are connected yet. <a href="#/settings">Add your keys in Settings</a> to start posting.</div>');
@@ -317,7 +319,7 @@
           </div>
           <div class="panel">
             <h3 style="margin-bottom:10px">When</h3>
-            <label class="field" style="margin-bottom:6px"><span>Date and time (your PC's clock)</span>
+            <label class="field" style="margin-bottom:6px"><span>Date and time (this device's clock)</span>
               <input type="datetime-local" id="when" value="${post.scheduledAt ? toInput(post.scheduledAt) : ''}"></label>
             <ul class="issues" id="issues" aria-live="polite"></ul>
             <div class="actions" id="actions"></div>
@@ -380,6 +382,7 @@
   }
 
   function upload(file) {
+    if (S.state && S.state.hosted) return uploadChunked(file);
     const c = S.c;
     const bar = $('#bar');
     bar.hidden = false;
@@ -401,6 +404,62 @@
     };
     x.onerror = () => { c.uploading = false; toast('Upload failed. Is OpenQueue still running?', true); drawMedia(); drawActions(); };
     x.send(file);
+  }
+
+  // On a server the file goes up in pieces, because the host's front door refuses one huge request.
+  const CHUNK = 16 * 1024 * 1024;
+  function sendPiece(url, body, onProgress) {
+    return new Promise((resolve, reject) => {
+      const x = new XMLHttpRequest();
+      x.open('POST', url);
+      x.setRequestHeader('X-OpenQueue', '1');
+      if (onProgress) x.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(e.loaded); };
+      x.onload = () => {
+        let d = {};
+        try { d = JSON.parse(x.responseText); } catch { /* not JSON */ }
+        if (x.status === 401 && d.login) { location.href = '/login'; return reject(new Error('Sign in again.')); }
+        if (x.status >= 300) { const e = new Error(d.error || `Upload failed (${x.status}).`); e.status = x.status; return reject(e); }
+        return resolve(d);
+      };
+      x.onerror = () => reject(Object.assign(new Error('The connection dropped.'), { retry: true }));
+      x.send(body);
+    });
+  }
+
+  async function uploadChunked(file) {
+    const c = S.c;
+    const bar = $('#bar');
+    bar.hidden = false;
+    bar.firstElementChild.style.width = '0%';
+    c.uploading = true;
+    drawActions();
+    const id = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join('');
+    const pieces = Math.max(1, Math.ceil(file.size / CHUNK));
+    try {
+      for (let i = 0; i < pieces; i += 1) {
+        const blob = file.slice(i * CHUNK, (i + 1) * CHUNK);
+        const url = `/api/upload/chunk?id=${id}&i=${i}${i === 0 ? `&name=${encodeURIComponent(file.name)}` : ''}`;
+        for (let attempt = 1; ; attempt += 1) {
+          try {
+            await sendPiece(url, blob, (loaded) => { bar.firstElementChild.style.width = `${((i * CHUNK + loaded) / file.size) * 100}%`; });
+            break;
+          } catch (e) {
+            // A dropped connection can be retried. The server cuts a half-written piece back first.
+            if (!e.retry || attempt >= 3) throw e;
+            await new Promise((r) => setTimeout(r, 1500 * attempt));
+          }
+        }
+      }
+      const d = await sendPiece(`/api/upload/finish?id=${id}`, null);
+      if (!d.media) throw new Error('Upload failed.');
+      c.post.media = [d.media];
+      touch();
+    } catch (e) {
+      toast(e.message || 'Upload failed.', true);
+    }
+    c.uploading = false;
+    drawMedia();
+    drawActions();
   }
 
   function touch() { S.c.dirty = true; clearTimeout(S.c.vt); S.c.vt = setTimeout(validateLive, 350); }
@@ -652,7 +711,7 @@
           <div class="copy" style="margin-top:4px"><code>${esc(S.state.redirects[cfg.redirect])}</code></div>
           ${alt ? `<div style="margin-top:8px">If ${n === 'threads' ? 'Threads' : 'Meta'} refuses that address, add this one too and press <a href="${cfg.connect}?via=${alt.via}">${alt.via === 'tunnel' ? 'Connect through the tunnel' : 'Connect on this PC'}</a>:
             <div class="copy" style="margin-top:4px"><code>${esc(alt.url)}</code></div></div>`
-            : n === 'threads' ? '<div style="margin-top:8px">If Threads refuses a localhost address, fill in the Public address (tunnel) near the bottom of this page, save, and this turns into an https address.</div>' : ''}</div>` : ''}
+            : n === 'threads' && !S.state.hosted ? '<div style="margin-top:8px">If Threads refuses a localhost address, fill in the Public address (tunnel) near the bottom of this page, save, and this turns into an https address.</div>' : ''}</div>` : ''}
         <div class="actions"><button class="btn primary" data-save="${n}" type="button">Save</button>
           ${cfg.connect ? `<a class="btn" href="${cfg.connect}">${signed ? 'Reconnect' : 'Connect'} ${cfg.connectLabel || NAME[n]}</a>` : ''}
           <button class="btn" data-test="${n}" type="button"${ok ? '' : ' disabled'}>Test connection</button>
@@ -672,12 +731,15 @@
           <label class="check"><input type="checkbox" data-s="dryRun" ${s.dryRun ? 'checked' : ''}> Test mode (send nothing)</label>
         </div>
         ${NETS.map(card).join('')}
-        <div class="panel">
+        ${S.state.hosted ? `<div class="panel">
+          <h3>Public link</h3>
+          <p class="muted" style="margin:4px 0 0">This server is online at <b>${esc(S.state.hostedAddress || S.state.localUrl)}</b>, so Threads, Instagram images and TikTok sign-in use it automatically. You do not need a tunnel.</p>
+        </div>` : `<div class="panel">
           <h3>Public link</h3>
           <p class="muted" style="margin:4px 0 10px">Threads, and Instagram images, download the file from a web address instead of taking an upload. To allow that, run a free tunnel and paste its https address here. TikTok sign-in also needs one.</p>
           <label class="field"><span>Public address</span><input type="text" data-s="publicBaseUrl" value="${esc(s.publicBaseUrl)}" placeholder="https://something.trycloudflare.com"></label>
           <details><summary>How to get one</summary><div class="hint">Install cloudflared, then run <code>cloudflared tunnel --url http://localhost:${esc(new URL(S.state.localUrl).port)}</code>. It prints an address ending in trycloudflare.com. It changes each time you start the tunnel, so update it here. Only the files for scheduled posts are reachable through it. This app's pages are not.</div></details>
-        </div>
+        </div>`}
         <div class="panel">
           <h3>Posting</h3>
           <div class="sgrid" style="margin-top:8px">
@@ -749,6 +811,11 @@
   }
 
   /* ----------------------------------------------------------------- boot */
+  $('#signout').addEventListener('click', async (e) => {
+    e.preventDefault();
+    try { await fetch('/api/logout', { method: 'POST', headers: { 'X-OpenQueue': '1' } }); } catch { /* the login page still opens */ }
+    location.href = '/login';
+  });
   window.addEventListener('hashchange', () => { render().catch((e) => toast(e.message, true)); });
   window.addEventListener('beforeunload', (e) => { if (S.c && S.c.dirty && currentRoute().name === 'post') { e.preventDefault(); e.returnValue = ''; } });
 

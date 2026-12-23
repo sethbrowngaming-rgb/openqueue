@@ -54,6 +54,9 @@ h3 { font-size: 15px; }
 .nextup b { color: var(--text); font-weight: 600; }
 .nextup a { text-decoration: none; }
 .nextup .attention { color: var(--serious); }
+.signout { color: var(--text-3); font-size: 13px; text-decoration: none; padding: 6px 4px; }
+.signout:hover { color: var(--text); }
+.signout[hidden] { display: none; }
 
 /* buttons and fields */
 .btn {
@@ -232,6 +235,8 @@ details > summary { cursor: pointer; color: var(--text-2); margin: 4px 0 12px; }
   .top { gap: 12px; padding: 0 14px; }
   .nextup { display: none; }
   .top .btn { margin-left: auto; }
+  .signout { margin-left: auto; }
+  .signout + .btn { margin-left: 0; }
   main { padding: 16px; }
   .day { min-height: 84px; }
   .sgrid { grid-template-columns: 1fr; }

@@ -6,6 +6,7 @@ const { pipeline } = require('stream/promises');
 const { Transform } = require('stream');
 const { spawn } = require('child_process');
 
+const hosted = require('./lib/hosted');
 const store = require('./lib/store');
 const posts = require('./lib/posts');
 const networks = require('./lib/networks');
@@ -17,6 +18,14 @@ const { createScheduler } = require('./lib/scheduler');
 
 const db = store.get();
 const PORT = Number(process.env.PORT) || db.settings.port || 3939;
+
+// Hosted mode: the public address is the server's own address, so it is set for you and can't be edited.
+function forceHostedSettings() {
+  if (hosted.enabled && hosted.publicUrl) db.settings.publicBaseUrl = hosted.publicUrl;
+}
+forceHostedSettings();
+// The address this app answers on: its public https address when hosted, localhost on your PC.
+const selfBase = () => (hosted.enabled && hosted.publicUrl ? hosted.publicUrl : `http://localhost:${PORT}`);
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const MAX_UPLOAD = 2 * 1024 * 1024 * 1024;
 
@@ -122,7 +131,9 @@ function state() {
     dry: networks.isDry(s),
     scheduler: scheduler.status(),
     now: new Date().toISOString(),
-    localUrl: `http://localhost:${PORT}`,
+    localUrl: selfBase(),
+    hosted: hosted.enabled,
+    hostedAddress: hosted.enabled ? hosted.publicUrl : '',
     redirects: {
       google: oauth.redirectUri(s, 'google', PORT),
       tiktok: oauth.redirectUri(s, 'tiktok', PORT),
@@ -148,6 +159,7 @@ route('GET', '/api/state', async () => state());
 
 route('PUT', '/api/settings', async (ctx) => {
   store.mergeSettings(db.settings, ctx.body);
+  forceHostedSettings();
   store.save();
   return state();
 });
@@ -262,12 +274,29 @@ route('DELETE', '/api/posts/:id', async (ctx) => {
   return { ok: true };
 });
 
-route('POST', '/api/upload', async (ctx) => {
-  const rawName = ctx.query.get('name') || 'upload';
-  const name = path.basename(rawName).replace(/[^\w.\- ]+/g, '_').slice(0, 120);
+function mediaKind(name) {
   const ext = path.extname(name).toLowerCase();
-  const kind = VIDEO[ext] ? 'video' : IMAGE[ext] ? 'image' : null;
-  if (!kind) throw new HttpError(400, 'Use an MP4, MOV or WebM video, or a JPG or PNG image.');
+  return { ext, kind: VIDEO[ext] ? 'video' : IMAGE[ext] ? 'image' : null };
+}
+const safeName = (raw) => path.basename(String(raw || 'upload')).replace(/[^\w.\- ]+/g, '_').slice(0, 120);
+const BAD_TYPE = 'Use an MP4, MOV or WebM video, or a JPG or PNG image.';
+
+// Turns a finished file on disk into a media record.
+async function registerMedia({ id, file, full, name, ext, kind, size }) {
+  const info = kind === 'video' ? await probe(full) : null;
+  const media = {
+    id, file, name, kind, size, mime: VIDEO[ext] || IMAGE[ext], createdAt: new Date().toISOString(),
+    duration: info && info.duration, width: info && info.width, height: info && info.height,
+  };
+  db.media[id] = media;
+  store.save();
+  return { media };
+}
+
+route('POST', '/api/upload', async (ctx) => {
+  const name = safeName(ctx.query.get('name'));
+  const { ext, kind } = mediaKind(name);
+  if (!kind) throw new HttpError(400, BAD_TYPE);
   const id = store.uid(6);
   const file = `${id}${ext}`;
   const full = path.join(store.MEDIA_DIR, file);
@@ -285,14 +314,82 @@ route('POST', '/api/upload', async (ctx) => {
     try { fs.unlinkSync(full); } catch { /* nothing written */ }
     throw e instanceof HttpError ? e : new HttpError(500, `Upload failed: ${e.message}`);
   }
-  const info = kind === 'video' ? await probe(full) : null;
-  const media = {
-    id, file, name, kind, size, mime: VIDEO[ext] || IMAGE[ext], createdAt: new Date().toISOString(),
-    duration: info && info.duration, width: info && info.width, height: info && info.height,
-  };
-  db.media[id] = media;
-  store.save();
-  return { media };
+  return registerMedia({ id, file, full, name, ext, kind, size });
+});
+
+// Chunked upload. A hosting provider's proxy can refuse one huge request, so on a server the page sends
+// the file in pieces. Pieces must arrive in order; the finish call puts them together.
+const CHUNK_MAX = 32 * 1024 * 1024;
+const partial = new Map(); // upload id -> { name, ext, kind, next, size, file, touched }
+const partFile = (id) => path.join(store.MEDIA_DIR, `.part-${id}`);
+
+function dropPartial(id) {
+  partial.delete(id);
+  try { fs.unlinkSync(partFile(id)); } catch { /* already gone */ }
+}
+function sweepPartials() {
+  for (const [id, u] of partial) if (Date.now() - u.touched > 3600 * 1000) dropPartial(id);
+  try {
+    for (const f of fs.readdirSync(store.MEDIA_DIR)) {
+      if (!f.startsWith('.part-')) continue;
+      const id = f.slice(6);
+      if (!partial.has(id)) { try { fs.unlinkSync(path.join(store.MEDIA_DIR, f)); } catch { /* in use */ } }
+    }
+  } catch { /* folder missing */ }
+}
+
+route('POST', '/api/upload/chunk', async (ctx) => {
+  const id = ctx.query.get('id') || '';
+  const i = Number(ctx.query.get('i'));
+  if (!/^[a-f0-9]{12,32}$/.test(id) || !Number.isInteger(i) || i < 0) throw new HttpError(400, 'That upload piece was not valid.');
+  let u = partial.get(id);
+  if (i === 0) {
+    const name = safeName(ctx.query.get('name'));
+    const { ext, kind } = mediaKind(name);
+    if (!kind) throw new HttpError(400, BAD_TYPE);
+    if (partial.size >= 8) sweepPartials();
+    if (partial.size >= 8) throw new HttpError(429, 'Too many uploads are in progress. Wait a moment and try again.');
+    if (u) dropPartial(id);
+    fs.writeFileSync(partFile(id), '');
+    u = { name, ext, kind, next: 0, size: 0, touched: Date.now() };
+    partial.set(id, u);
+  }
+  if (!u) throw new HttpError(400, 'That upload expired. Start it again.');
+  if (i !== u.next) throw new HttpError(409, 'An upload piece arrived out of order.', { next: u.next });
+  const startSize = u.size;
+  let got = 0;
+  const limiter = new Transform({
+    transform(chunk, _enc, cb) {
+      got += chunk.length;
+      if (got > CHUNK_MAX || startSize + got > MAX_UPLOAD) return cb(new HttpError(413, got > CHUNK_MAX ? 'That upload piece was too large.' : 'Files over 2 GB are not supported.'));
+      return cb(null, chunk);
+    },
+  });
+  try {
+    await pipeline(ctx.req, limiter, fs.createWriteStream(partFile(id), { flags: 'a' }));
+  } catch (e) {
+    // Cut the file back to the last good piece so the same piece can be sent again.
+    try { fs.truncateSync(partFile(id), startSize); } catch { /* nothing to cut */ }
+    if (e instanceof HttpError && e.status === 413) dropPartial(id);
+    throw e instanceof HttpError ? e : new HttpError(500, `Upload failed: ${e.message}`);
+  }
+  u.size = startSize + got;
+  u.next = i + 1;
+  u.touched = Date.now();
+  return { ok: true, next: u.next, size: u.size };
+});
+
+route('POST', '/api/upload/finish', async (ctx) => {
+  const id = ctx.query.get('id') || '';
+  const u = partial.get(id);
+  if (!u) throw new HttpError(400, 'That upload expired. Start it again.');
+  if (!u.size) { dropPartial(id); throw new HttpError(400, 'That file was empty.'); }
+  const mid = store.uid(6);
+  const file = `${mid}${u.ext}`;
+  const full = path.join(store.MEDIA_DIR, file);
+  try { fs.renameSync(partFile(id), full); } catch (e) { dropPartial(id); throw new HttpError(500, `Upload failed: ${e.message}`); }
+  partial.delete(id);
+  return registerMedia({ id: mid, file, full, name: u.name, ext: u.ext, kind: u.kind, size: u.size });
 });
 
 route('GET', '/api/analytics', async () => analytics.summary());
@@ -309,7 +406,7 @@ route('POST', '/api/copyleaks/check', async (ctx) => {
 /* ----------------------------------------------------------------- dispatch */
 
 function page(res, title, message, ok) {
-  const back = `http://localhost:${PORT}/#/settings`;
+  const back = `${selfBase()}/#/settings`;
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
   res.end(`<!doctype html><meta charset="utf-8"><title>${title}</title>
 <body style="font:16px system-ui;background:#121416;color:#ebe9e4;display:grid;place-items:center;height:100vh;margin:0">
@@ -323,7 +420,7 @@ const clean = (v) => String(v).replace(/[<>&"]/g, '');
 const BACK = 'You can close this tab and go back to OpenQueue.';
 
 function pickerPage(res, id, pages) {
-  const links = pages.map((p, i) => `<p><a style="color:#ebe9e4;font-size:1.05rem" href="http://localhost:${PORT}/oauth/facebook/pick?id=${id}&n=${i}">${clean(p.name)}</a></p>`).join('');
+  const links = pages.map((p, i) => `<p><a style="color:#ebe9e4;font-size:1.05rem" href="${selfBase()}/oauth/facebook/pick?id=${id}&n=${i}">${clean(p.name)}</a></p>`).join('');
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
   res.end(`<!doctype html><meta charset="utf-8"><title>Choose a Page</title>
 <body style="font:16px system-ui;background:#121416;color:#ebe9e4;display:grid;place-items:center;height:100vh;margin:0">
@@ -386,7 +483,43 @@ async function handle(req, res) {
   m = /^\/oauth\/(google|tiktok|facebook|threads)\/callback$/.exec(p);
   if (m && req.method === 'GET') return oauthCallback(req, res, url, m[1]);
 
-  if (!isLocal(req)) return send(res, 403, { error: 'OpenQueue only answers on the PC it runs on.' });
+  if (hosted.enabled) {
+    const secure = req.headers['x-forwarded-proto'] === 'https' || hosted.publicUrl.startsWith('https:');
+    if (p === '/healthz') { res.writeHead(200, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' }); return res.end('ok'); }
+    const signedIn = hosted.validSession(req.headers.cookie);
+    if (p === '/login' && (req.method === 'GET' || req.method === 'HEAD')) {
+      if (signedIn) { res.writeHead(302, { Location: '/' }); return res.end(); }
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end(hosted.LOGIN_PAGE);
+    }
+    if (p === '/api/login' && req.method === 'POST') {
+      if (req.headers['x-openqueue'] !== '1') return send(res, 403, { error: 'Blocked a request that did not come from the OpenQueue page.' });
+      const ip = hosted.clientIp(req);
+      const wait = hosted.lockedFor(ip);
+      if (wait) return send(res, 429, { error: `Too many wrong passwords. Try again in ${Math.ceil(wait / 60000)} minutes.` });
+      const body = await readJson(req, 4096);
+      if (typeof body.password !== 'string' || !hosted.checkPassword(body.password)) {
+        hosted.recordFail(ip);
+        await new Promise((r) => setTimeout(r, 400));
+        return send(res, 401, { error: 'Wrong password.' });
+      }
+      hosted.clearFails(ip);
+      res.setHeader('Set-Cookie', hosted.sessionCookie(secure));
+      return send(res, 200, { ok: true });
+    }
+    if (!signedIn) {
+      if (req.method === 'GET' || req.method === 'HEAD') {
+        if (!p.startsWith('/api/')) { res.writeHead(302, { Location: '/login' }); return res.end(); }
+      }
+      return send(res, 401, { error: 'Sign in first.', login: true });
+    }
+    if (p === '/api/logout' && req.method === 'POST' && req.headers['x-openqueue'] === '1') {
+      res.setHeader('Set-Cookie', hosted.clearCookie(secure));
+      return send(res, 200, { ok: true });
+    }
+  } else if (!isLocal(req)) {
+    return send(res, 403, { error: 'OpenQueue only answers on the PC it runs on.' });
+  }
 
   if (req.method !== 'GET' && req.method !== 'HEAD' && req.headers['x-openqueue'] !== '1') {
     return send(res, 403, { error: 'Blocked a request that did not come from the OpenQueue page.' });
@@ -427,7 +560,7 @@ async function handle(req, res) {
       const mm = r.re.exec(p);
       if (!mm) continue;
       const ctx = { req, res, url, query: url.searchParams, params: mm.groups || {}, body: {} };
-      if (r.method !== 'GET' && r.method !== 'DELETE' && p !== '/api/upload') ctx.body = await readJson(req);
+      if (r.method !== 'GET' && r.method !== 'DELETE' && p !== '/api/upload' && p !== '/api/upload/chunk') ctx.body = await readJson(req);
       return send(res, 200, await r.fn(ctx));
     }
     throw new HttpError(404, 'Unknown request.');
@@ -446,8 +579,16 @@ async function handle(req, res) {
 }
 
 const server = http.createServer((req, res) => {
+  if (hosted.enabled) {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'same-origin');
+    if (hosted.publicUrl.startsWith('https:')) res.setHeader('Strict-Transport-Security', 'max-age=15552000');
+  }
   handle(req, res).catch((e) => {
     if (res.headersSent) return res.end();
+    // A refused oversize upload leaves the connection half-read, so tell the client not to reuse it.
+    if (e instanceof HttpError && e.status === 413) res.setHeader('Connection', 'close');
     if (e instanceof HttpError) return send(res, e.status, { error: e.message, ...(e.extra || {}) });
     console.error(e);
     return send(res, 500, { error: 'Something went wrong inside OpenQueue. Check the console window for details.' });
@@ -485,11 +626,26 @@ function openBrowser(url) {
   try { spawn(cmd[0], cmd[1], { detached: true, stdio: 'ignore' }).unref(); } catch { /* user can open it by hand */ }
 }
 
-server.listen(PORT, '127.0.0.1', () => {
-  const url = `http://localhost:${PORT}`;
+const problems = hosted.startupProblems();
+if (problems.length) {
+  for (const t of problems) console.error(`\n  ${t}`);
+  console.error('');
+  process.exit(1);
+}
+
+server.listen(PORT, hosted.host, () => {
+  const url = selfBase();
   console.log(`\n  OpenQueue is running at ${url}`);
-  console.log('  Keep this window open. Posts go out only while it is running.\n');
+  if (hosted.enabled) {
+    console.log('  Hosted mode: sign in with your password.\n');
+    if (!hosted.publicUrl) console.warn('  Warning: no public address is set (OQ_PUBLIC_URL). Sign-in buttons and media links will not work until it is.');
+    if (!process.env.OQ_DATA) console.warn('  Warning: OQ_DATA is not set, so your posts and keys are lost whenever this server restarts. Point it at a persistent disk.');
+  } else {
+    console.log('  Keep this window open. Posts go out only while it is running.\n');
+  }
   cleanOrphans();
+  sweepPartials();
+  setInterval(sweepPartials, 15 * 60 * 1000).unref();
   scheduler.start();
   scheduleStatsRefresh();
   if (process.argv.includes('--open')) openBrowser(url);
@@ -502,3 +658,4 @@ server.on('error', (e) => {
 });
 
 process.on('SIGINT', () => process.exit(0));
+process.on('SIGTERM', () => process.exit(0));
