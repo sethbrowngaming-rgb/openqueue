@@ -628,6 +628,8 @@
     },
   };
 
+  const GUIDE_ANCHOR = { youtube: 'youtube', tiktok: 'tiktok', facebook: 'facebook', instagram: 'facebook', threads: 'threads' };
+
   function viewSettings() {
     const s = S.state.settings;
     const card = (n) => {
@@ -640,6 +642,7 @@
             <input type="${secret ? 'password' : 'text'}" autocomplete="off" data-s="networks.${n}.${k}" ${secret ? `placeholder="${net[k] ? 'Saved. Type to replace.' : ''}"` : `value="${esc(net[k])}"`}></label>`;
       return `<div class="panel" data-card="${n}">
         <div class="row"><span class="pip ${n}">${SHORT[n]}</span><h3>${NAME[n]}</h3><span class="grow"></span>
+          <a class="hint" style="margin-right:12px" href="/guide#${GUIDE_ANCHOR[n]}" target="_blank" rel="noopener">How to get these</a>
           <span class="${signed ? 'ok' : 'bad'}">${signed ? `\u2713 ${cfg.who && cfg.who(net) ? esc(cfg.who(net)) : 'Connected'}` : ok ? 'Keys saved, sign-in needed' : 'Not connected'}</span></div>
         ${cfg.note ? `<p class="hint" style="margin:10px 0 0">${esc(cfg.note)}</p>` : ''}
         ${cfg.fields.length ? `<div class="sgrid" style="margin-top:12px">${cfg.fields.map(fieldHtml).join('')}</div>` : ''}
@@ -660,6 +663,9 @@
     $('#view').innerHTML = `
       <div class="pagehead"><h1>Settings</h1><span class="muted">Everything stays on this PC.</span></div>
       <div class="settings">
+      <div class="panel"><div class="row"><div class="grow"><h3>Setting up a network?</h3>
+        <p class="muted" style="margin:4px 0 0">The setup guide has every click for each network: where to find the keys, what to paste where, and fixes for the errors people hit.</p></div>
+        <a class="btn primary" href="/guide" target="_blank" rel="noopener">Open the setup guide</a></div></div>
         <div class="panel">
           <h3>Test mode</h3>
           <p class="muted" style="margin:4px 0 10px">While on, posts run through the whole schedule but nothing is sent to any network. Good for a first dry run.</p>

@@ -433,6 +433,11 @@ async function handle(req, res) {
     throw new HttpError(404, 'Unknown request.');
   }
 
+  // The setup guide. It is the same file GitHub Pages publishes from the docs folder.
+  if ((p === '/guide' || p === '/guide.html') && (req.method === 'GET' || req.method === 'HEAD')) {
+    return serveFile(req, res, path.join(__dirname, 'docs', 'setup.html'), STATIC['.html']);
+  }
+
   // Static files
   const rel = p === '/' ? 'index.html' : p.replace(/^\/+/, '');
   const full = path.join(PUBLIC_DIR, rel);

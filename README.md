@@ -25,6 +25,8 @@ Open **Settings**, turn on **Test mode**, and save. Make a post, schedule it a m
 
 ## Connect your networks
 
+**Prefer a step-by-step walkthrough?** Open the setup guide: it is built into OpenQueue (Settings, then *Open the setup guide*) and is also on the web at https://sethbrowngaming-rgb.github.io/openqueue/setup.html, so you can read it on your phone while you work.
+
 Each network needs a free developer app, because that is how any scheduler is allowed to post for you. Do the networks one at a time. Their dashboards change often, so if a screen has moved, search for the name of the setting.
 
 ### Facebook, Instagram and Threads (Meta)

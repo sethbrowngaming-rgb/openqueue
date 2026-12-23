@@ -217,6 +217,19 @@ async function main() {
   r = await api('PUT', '/api/settings', { networks: { threads: { userId: '' } } });
   check('Threads counts as connected with just a token', r.data.connected.threads === true);
 
+  /* ------------------------------------------------------ setup guide */
+  console.log('\nSetup guide');
+  const guideRes = await fetch(`http://localhost:${APP}/guide`);
+  const guideHtml = await guideRes.text();
+  check('the guide opens inside the app', guideRes.status === 200 && /text\/html/.test(guideRes.headers.get('content-type')) && /Connect your accounts to OpenQueue/.test(guideHtml));
+  const anchors = ['basics', 'tunnel', 'youtube', 'tiktok', 'facebook', 'threads', 'problems'];
+  check('every network has its own section', anchors.every((a) => guideHtml.includes(`id="${a}"`)));
+  const linked = [...guideHtml.matchAll(/href="#([a-z]+)"/g)].map((m) => m[1]);
+  check('every link inside the guide points at a real section', linked.length > 8 && linked.every((a) => guideHtml.includes(`id="${a}"`)), linked.filter((a) => !guideHtml.includes(`id="${a}"`)).join(','));
+  check('the guide holds no keys or secrets', !/(AIza|GOCSPX|EAA[A-Za-z0-9]{20}|sbaw[a-z0-9]{10})/.test(guideHtml));
+  check('the guide is not served through a tunnel host', (await rawGet('/guide', 'abc.trycloudflare.com')).status === 403);
+  check('the Settings page links to the guide', /How to get these/.test(fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8')) && /Open the setup guide/.test(fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8')));
+
   /* --------------------------------------------------- sign-in buttons */
   console.log('\nSign-in buttons (Facebook, Instagram, Threads)');
   const dbNets = () => JSON.parse(fs.readFileSync(path.join(DATA, 'db.json'), 'utf8')).settings.networks;

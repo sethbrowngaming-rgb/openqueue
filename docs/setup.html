@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenQueue setup guide</title>
+<style>
+  :root {
+    --bg: #fbfaf7; --ink: #1d1f22; --muted: #5d636b; --line: #dedbd3; --code: #efece5;
+    --accent: #a8431b; --note: #eef3f7; --note-line: #b7c9d8; --warn: #fbf0e6; --warn-line: #e3b98f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #131517; --ink: #ebe9e4; --muted: #a0a6af; --line: #2b2f34; --code: #1e2227;
+      --accent: #f18a59; --note: #182029; --note-line: #2f4558; --warn: #2a2018; --warn-line: #6b4a2b;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .wrap { max-width: 46rem; margin: 0 auto; padding: 2.5rem 1.25rem 5rem; }
+  h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 .5rem; }
+  h2 { font-size: 1.45rem; margin: 3.25rem 0 .5rem; padding-top: 1.25rem; border-top: 1px solid var(--line); line-height: 1.25; }
+  h3 { font-size: 1.08rem; margin: 1.75rem 0 .25rem; }
+  p { margin: .6rem 0; }
+  a { color: var(--accent); }
+  .lead { color: var(--muted); font-size: 1.1rem; margin-bottom: 1.5rem; }
+  ol, ul { padding-left: 1.4rem; margin: .6rem 0; }
+  li { margin: .5rem 0; padding-left: .2rem; }
+  li::marker { color: var(--muted); font-weight: 600; }
+  code { background: var(--code); padding: .08em .38em; border-radius: 4px; font: .88em ui-monospace, "Cascadia Mono", Consolas, monospace; overflow-wrap: anywhere; }
+  pre { background: var(--code); padding: .8rem 1rem; border-radius: 6px; overflow-x: auto; margin: .8rem 0; }
+  pre code { background: none; padding: 0; }
+  .note, .warn { padding: .7rem 1rem; border-radius: 6px; margin: 1rem 0; border: 1px solid var(--note-line); background: var(--note); }
+  .warn { border-color: var(--warn-line); background: var(--warn); }
+  .note p:first-child, .warn p:first-child { margin-top: 0; }
+  .note p:last-child, .warn p:last-child { margin-bottom: 0; }
+  nav.toc { border: 1px solid var(--line); border-radius: 8px; padding: .9rem 1.2rem; margin: 1.5rem 0 0; }
+  nav.toc strong { display: block; margin-bottom: .25rem; }
+  nav.toc ul { list-style: none; padding: 0; columns: 2; column-gap: 1.5rem; }
+  nav.toc li { margin: .2rem 0; padding: 0; }
+  table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+  th, td { text-align: left; vertical-align: top; padding: .55rem .7rem; border-bottom: 1px solid var(--line); }
+  th { font-weight: 600; color: var(--muted); }
+  .tablewrap { overflow-x: auto; }
+  details { border: 1px solid var(--line); border-radius: 6px; padding: .1rem 1rem; margin: .6rem 0; }
+  summary { cursor: pointer; padding: .55rem 0; font-weight: 600; }
+  details[open] summary { margin-bottom: .1rem; }
+  .small { color: var(--muted); font-size: .92rem; }
+  @media (max-width: 34rem) { nav.toc ul { columns: 1; } h1 { font-size: 1.65rem; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Connect your accounts to OpenQueue</h1>
+<p class="lead">How to get the keys each network asks for, where to click, and what to paste where. Do one network at a time. You can skip any you don't use.</p>
+
+<div class="note">
+  <p><strong>Read this first.</strong> Every network makes you register a free "app" before a scheduler can post for you. That is the part that feels like homework. You do it once. After that, connecting is a sign-in window. Networks rename buttons now and then. If a screen doesn't match, search the page for the name in bold. Checked December 2026.</p>
+</div>
+
+<nav class="toc" aria-label="Sections">
+  <strong>Jump to</strong>
+  <ul>
+    <li><a href="#basics">The basics</a></li>
+    <li><a href="#tunnel">The Public link (tunnel)</a></li>
+    <li><a href="#youtube">YouTube</a></li>
+    <li><a href="#tiktok">TikTok</a></li>
+    <li><a href="#facebook">Facebook and Instagram</a></li>
+    <li><a href="#threads">Threads</a></li>
+    <li><a href="#problems">When something goes wrong</a></li>
+  </ul>
+</nav>
+
+<h2 id="basics">The basics</h2>
+
+<ol>
+  <li>Start OpenQueue (double-click <code>start.bat</code>) and open <code>http://localhost:3939</code>. Go to <strong>Settings</strong>.</li>
+  <li>Each network has a card. The card shows the <strong>redirect address</strong> to paste into that network's developer site. Copy it from the card. Don't type it by hand, because one wrong letter breaks the sign-in.</li>
+  <li>Paste keys <strong>only into OpenQueue's boxes</strong>. Never into a chat, an email, a screenshot, or the GitHub repo. If a key leaks, make a new one in the network's site and delete the old one.</li>
+</ol>
+
+<div class="tablewrap"><table>
+  <thead><tr><th>Network</th><th>You will copy</th><th>Needs the Public link?</th><th>What to expect at first</th></tr></thead>
+  <tbody>
+    <tr><td><a href="#youtube">YouTube</a></td><td>Client ID and Client secret</td><td>No</td><td>Videos stay <strong>private</strong> until Google audits your project</td></tr>
+    <tr><td><a href="#tiktok">TikTok</a></td><td>Client key and Client secret</td><td>Yes, to sign in</td><td>Posts are <strong>Only me</strong>, and your TikTok account must be <strong>private</strong>, until TikTok approves the app</td></tr>
+    <tr><td><a href="#facebook">Facebook and Instagram</a></td><td>Meta App ID and App secret</td><td>Usually no. Instagram pictures do.</td><td>Works on your own Page and Instagram with no review</td></tr>
+    <tr><td><a href="#threads">Threads</a></td><td>Threads App ID and App secret</td><td>Probably, to sign in. Also for posts with a picture or video.</td><td>Works on your own account with no review</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="tunnel">The Public link (tunnel)</h2>
+<p>Some steps need a web address that points at your PC: TikTok and Threads want an <code>https</code> sign-in address, and Threads and Instagram pictures are downloaded by the network from a web address. A free <strong>tunnel</strong> gives you one while OpenQueue runs.</p>
+
+<ol>
+  <li>Install cloudflared. In a Windows terminal: <code>winget install --id Cloudflare.cloudflared</code></li>
+  <li>Run: <pre><code>cloudflared tunnel --url http://localhost:3939</code></pre></li>
+  <li>It prints an address ending in <code>trycloudflare.com</code>. <strong>Select it with the mouse and right-click to copy.</strong> Don't press Ctrl+C in that window, because that stops the tunnel.</li>
+  <li>In OpenQueue, <strong>Settings</strong>, scroll to <strong>Public link</strong>, paste the address, and press the <strong>Save settings</strong> button at the very bottom of the page. The Save button on a network's card does not save this box.</li>
+</ol>
+
+<div class="warn">
+  <p><strong>The address changes every time the tunnel restarts.</strong> The tunnel stops if you close its window, press Ctrl+C, or the PC sleeps. After a restart, paste the new address into OpenQueue again, and into the TikTok and Threads apps wherever the old one was. A page that says <em>This site can't be reached</em> or <em>DNS_PROBE_FINISHED_NXDOMAIN</em> after you sign in means the tunnel is gone.</p>
+</div>
+<p class="small">To check the tunnel works, open its address in your browser. You should see "OpenQueue only answers on the PC it runs on." That message is correct. It means the tunnel reaches OpenQueue, which refuses to show anything private.</p>
+
+<h2 id="youtube">YouTube</h2>
+<p>You will copy a <strong>Client ID</strong> and a <strong>Client secret</strong> from Google Cloud.</p>
+
+<ol>
+  <li>Go to <a href="https://console.cloud.google.com">console.cloud.google.com</a>. Open the project picker at the top, press <strong>New project</strong>, name it <em>OpenQueue</em>, and press <strong>Create</strong>.</li>
+  <li>Menu, <strong>APIs &amp; Services</strong>, <strong>Library</strong>. Search <strong>YouTube Data API v3</strong> and press <strong>Enable</strong>.</li>
+  <li>Menu, <strong>Google Auth Platform</strong> (older name: <strong>OAuth consent screen</strong>). Press <strong>Get started</strong>. Fill in the app name <em>OpenQueue</em>, your email as support email and contact email, and choose the audience <strong>External</strong>.</li>
+  <li>Open <strong>Data Access</strong>, press <strong>Add or remove scopes</strong>, and tick <code>.../auth/youtube.upload</code> and <code>.../auth/youtube.readonly</code>. Save.</li>
+  <li>Open <strong>Clients</strong>, press <strong>Create client</strong>, set the type to <strong>Web application</strong>, and under <strong>Authorized redirect URIs</strong> paste the address from OpenQueue's YouTube card (it is <code>http://localhost:3939/oauth/google/callback</code>). Press <strong>Create</strong>.</li>
+  <li>Copy the <strong>Client ID</strong> and <strong>Client secret</strong>.</li>
+  <li>In OpenQueue, <strong>Settings</strong>, YouTube card: paste both, press <strong>Save</strong>, then <strong>Connect YouTube</strong>. Sign in with the Google account that owns the channel.</li>
+  <li>Google shows a warning that the app is unverified. That is your own app, so press <strong>Advanced</strong>, then <strong>Go to OpenQueue (unsafe)</strong>, and allow it.</li>
+  <li>Press <strong>Test connection</strong>. It should say <em>Channel: your channel name</em>.</li>
+</ol>
+
+<h3>The 7-day catch</h3>
+<p>While the app is set to <strong>Testing</strong>, Google makes the sign-in expire after 7 days, and you must list your own email under <strong>Audience, Test users</strong>. To avoid reconnecting weekly, press <strong>Publish app</strong> so it is <strong>In production</strong>. If that button is greyed out, open <strong>Branding</strong> and fill in everything it asks for. Google wants an authorized domain that you own, and a privacy policy page on that domain.</p>
+
+<h3>YouTube's rules</h3>
+<ul>
+  <li>Videos uploaded through an API project that has not passed Google's audit are locked to <strong>private</strong>. To make them public, fill in Google's <em>YouTube API Services Audit and Quota Extension</em> form.</li>
+  <li>Vertical videos of 3 minutes or less become Shorts. OpenQueue adds <code>#Shorts</code> to the description (you can turn that off in Settings).</li>
+</ul>
+
+<h2 id="tiktok">TikTok</h2>
+<p>This is the longest one. You will copy a <strong>Client key</strong> and <strong>Client secret</strong>. Until TikTok approves your app, you test with a <strong>Sandbox</strong>, which works right away for accounts you list.</p>
+
+<h3>Part 1: make the app</h3>
+<ol>
+  <li>Go to <a href="https://developers.tiktok.com">developers.tiktok.com</a>, log in, open <strong>Manage apps</strong>, and press <strong>Connect an app</strong>. Fill in the name, category, description and an icon.</li>
+  <li>TikTok asks for a <strong>Terms of Service URL</strong> and a <strong>Privacy Policy URL</strong>. They must be real web pages. This repo's <code>docs</code> folder has both, published on GitHub Pages. Change the name and contact details in them first.</li>
+  <li>TikTok must confirm you own those addresses. Press <strong>Verify</strong> next to the URL, choose <strong>URL prefix</strong>, and download the small <code>.txt</code> file it gives you. Put that file in the same web folder as your privacy page (for GitHub Pages: in the <code>docs</code> folder, then commit and push), wait a minute, and press <strong>Verify</strong>.</li>
+  <li>Press <strong>Add products</strong> and add <strong>Login Kit</strong> and <strong>Content Posting API</strong>. Inside Content Posting API, turn on <strong>Direct Post</strong>.</li>
+  <li>Scopes: make sure <code>user.info.basic</code>, <code>video.publish</code> and <code>video.list</code> are on. The portal may add <code>video.upload</code> by itself. That is fine.</li>
+</ol>
+
+<h3>Part 2: the Sandbox</h3>
+<ol start="6">
+  <li>In the app, open <strong>Sandbox</strong> and press <strong>Create sandbox</strong>. Give it a name, tick <strong>Clone from draft</strong>, and create it.</li>
+  <li>In the Sandbox, under <strong>Target users</strong>, add your own TikTok account. Only listed accounts can sign in.</li>
+  <li>The Sandbox has its <strong>own</strong> Client key and Client secret, separate from the main app. Use the Sandbox ones.</li>
+  <li>Start the <a href="#tunnel">tunnel</a> and save its address in OpenQueue.</li>
+  <li>In the Sandbox, <strong>Login Kit</strong>, add the redirect address from OpenQueue's TikTok card to <strong>Web</strong> redirect URIs. It looks like <code>https://something.trycloudflare.com/oauth/tiktok/callback</code>. Press <strong>Apply changes</strong>.</li>
+  <li>In OpenQueue, <strong>Settings</strong>, TikTok card: paste the Sandbox Client key and secret, press <strong>Save</strong>, then <strong>Connect TikTok</strong> and approve.</li>
+</ol>
+
+<h3>Part 3: posting</h3>
+<div class="warn">
+  <p><strong>Your TikTok account has to be private while the app is unapproved.</strong> TikTok blocks apps it hasn't audited from posting to public accounts, and shows <code>unaudited_client_can_only_post_to_private_accounts</code>. In the TikTok phone app: <strong>Settings and privacy</strong>, <strong>Privacy</strong>, <strong>Private account</strong>. Keep the audience on <strong>Only me</strong> in OpenQueue's TikTok card.</p>
+</div>
+<p>To post publicly, submit the main app (not the Sandbox) for <strong>App review</strong> in the TikTok developer portal. It asks you to explain how you use each product and to upload a short screen recording of the whole flow. Once approved, switch your keys to the main app's, and your account can be public again.</p>
+
+<h2 id="facebook">Facebook and Instagram</h2>
+<p>One app and one sign-in cover both. You will copy a <strong>Meta App ID</strong> and a <strong>Meta App secret</strong>.</p>
+
+<h3>Before you start</h3>
+<ul>
+  <li>Your Instagram account must be a <strong>Professional</strong> account (Business or Creator). In the Instagram app: <strong>Settings</strong>, then switch to a professional account.</li>
+  <li>It must be linked to a <strong>Facebook Page</strong> that you manage. In the Page's settings, look for <strong>Linked accounts</strong> and connect Instagram.</li>
+</ul>
+
+<h3>Make the app</h3>
+<ol>
+  <li>Go to <a href="https://developers.facebook.com">developers.facebook.com</a>, log in, open <strong>My Apps</strong>, press <strong>Create app</strong>, and choose the <strong>Business</strong> type.</li>
+  <li>When it asks what the app should do, choose the options for managing your Page and for Instagram content, plus Facebook Login. Meta words them like <em>Manage everything on your Page</em> and <em>Manage messaging and content on Instagram</em>, and renames them from time to time.</li>
+  <li>Open each use case, press <strong>Customize</strong>, and add these permissions: <code>pages_show_list</code>, <code>pages_read_engagement</code>, <code>pages_manage_posts</code>, <code>business_management</code>, <code>instagram_basic</code>, <code>instagram_content_publish</code>, <code>instagram_manage_insights</code>, <code>read_insights</code>.</li>
+  <li>Open <strong>App settings</strong>, <strong>Basic</strong>. Copy the <strong>App ID</strong>. Press <strong>Show</strong> next to <strong>App secret</strong> and copy that too.</li>
+  <li>In OpenQueue, <strong>Settings</strong>, Facebook card: paste both and press <strong>Save</strong>.</li>
+  <li>Back in the Meta app, open <strong>Facebook Login</strong>, <strong>Settings</strong>. Paste the address from OpenQueue's Facebook card into <strong>Valid OAuth Redirect URIs</strong> (<code>http://localhost:3939/oauth/facebook/callback</code>) and save. Keep the app in <strong>Development</strong> mode. That is fine for your own accounts.</li>
+  <li>In OpenQueue press <strong>Connect Facebook + Instagram</strong>. Sign in, choose your Page and your Instagram account, and allow everything it asks. If you manage several Pages, OpenQueue asks which one to use.</li>
+  <li>OpenQueue fills in the Page ID, the Page token and the Instagram account ID by itself. Press <strong>Test connection</strong> on both cards.</li>
+</ol>
+
+<div class="note">
+  <p><strong>If Meta refuses the localhost address</strong> (an error like <em>URL Blocked: this redirect failed</em>), start the <a href="#tunnel">tunnel</a>, save its address in OpenQueue, add the second address shown on the Facebook card to <strong>Valid OAuth Redirect URIs</strong>, and press <strong>Connect through the tunnel</strong>.</p>
+</div>
+
+<h3>Rules to know</h3>
+<ul>
+  <li>Facebook allows 30 Reels a day through the API.</li>
+  <li>Instagram pictures (not videos) and Threads media are fetched by the network from a web address, so the tunnel must be running when those posts go out.</li>
+  <li>Page tokens made this way do not expire.</li>
+</ul>
+
+<h2 id="threads">Threads</h2>
+<p>Threads uses its own keys inside the same Meta app. You will copy a <strong>Threads App ID</strong> and a <strong>Threads App secret</strong>.</p>
+
+<ol>
+  <li>In your Meta app, press <strong>Add use case</strong> and add <strong>Access the Threads API</strong>. Press <strong>Customize</strong>. Add <code>threads_basic</code>, <code>threads_content_publish</code> and <code>threads_manage_insights</code>.</li>
+  <li>Open <strong>App roles</strong>, <strong>Roles</strong>, <strong>Add people</strong>, choose <strong>Threads Tester</strong>, and enter your Threads username. Then open the Threads app, go to <strong>Settings</strong>, <strong>Account</strong>, <strong>Website permissions</strong>, <strong>Invites</strong>, and accept.</li>
+  <li>In the Threads use case, open <strong>Settings</strong>. Copy the <strong>Threads App ID</strong> and the <strong>Threads App secret</strong>. These are <strong>not</strong> the same as the main app's ID and secret.</li>
+  <li>Threads wants an <code>https</code> sign-in address. Start the <a href="#tunnel">tunnel</a> and save its address in OpenQueue. The Threads card then shows an https redirect address.</li>
+  <li>On that Threads Settings page, paste the address into <strong>Redirect Callback URLs</strong>. If Meta also asks for <strong>Deauthorize</strong> and <strong>Delete</strong> callback URLs, any https page you control works (your privacy policy page is fine), because OpenQueue doesn't use them. Save.</li>
+  <li>In OpenQueue, <strong>Settings</strong>, Threads card: paste the Threads App ID and secret, press <strong>Save</strong>, then <strong>Connect Threads</strong> and approve.</li>
+  <li>Press <strong>Test connection</strong>. It should say <em>Account: @yourname</em>.</li>
+</ol>
+<p>Threads sign-ins last 60 days. OpenQueue renews yours every month while it is running, so open it at least once a month.</p>
+
+<h2 id="problems">When something goes wrong</h2>
+
+<details>
+  <summary>"Not ready to connect. Enter the ... first, then save."</summary>
+  <p>The key boxes on that card are empty or not saved. Paste the keys and press the card's <strong>Save</strong> button before pressing Connect.</p>
+</details>
+<details>
+  <summary>"This site can't be reached" or DNS_PROBE_FINISHED_NXDOMAIN after signing in</summary>
+  <p>The tunnel closed or its address changed. Restart it (without Ctrl+C), then update the new address in OpenQueue's Public link (press <strong>Save settings</strong> at the bottom) and in the TikTok or Threads app's redirect list. Then press Connect again.</p>
+</details>
+<details>
+  <summary>"URL Blocked" or "redirect_uri_mismatch"</summary>
+  <p>The redirect address in the network's app doesn't exactly match the one OpenQueue is using. Copy it from the card again. Check <code>http</code> versus <code>https</code> and that nothing is missing at the end. For Meta, try the tunnel address from the card.</p>
+</details>
+<details>
+  <summary>Facebook: "(#200) Subject does not have permission to post videos on this target"</summary>
+  <p>Facebook is saying this login can't post to that Page. In order: (1) press Connect Facebook + Instagram again and allow every permission, and tick your business if the Page belongs to one; (2) make sure the Facebook account you sign in with has <strong>full control</strong> of the Page; (3) if it still fails, open <strong>Paste the keys by hand instead</strong> on the Facebook card, type <code>publish_video</code> under <strong>Extra permissions</strong>, press Save, and connect again. Meta's own pages disagree on whether videos need that one, so it is the last thing to try.</p>
+</details>
+<details>
+  <summary>TikTok: unaudited_client_can_only_post_to_private_accounts</summary>
+  <p>Set your TikTok account to <strong>Private</strong> (see <a href="#tiktok">TikTok, Part 3</a>) and keep the audience on Only me, or get the app approved.</p>
+</details>
+<details>
+  <summary>Threads: "Object with ID ... does not exist"</summary>
+  <p>An older OpenQueue stored your username where Threads wants a number. Update OpenQueue and press <strong>Connect Threads</strong>. It now finds the number itself.</p>
+</details>
+<details>
+  <summary>YouTube: the video is private</summary>
+  <p>Normal until Google audits your project. See <a href="#youtube">YouTube's rules</a>.</p>
+</details>
+<details>
+  <summary>YouTube: asked to sign in again after a week</summary>
+  <p>The Google app is still in Testing. Publish it (see <a href="#youtube">The 7-day catch</a>).</p>
+</details>
+<details>
+  <summary>Everything is connected but nothing posted at the time</summary>
+  <p>OpenQueue posts only while it is running and the PC is awake. Open it and the post goes out if it is less than the "still post when late" window (Settings, Posting).</p>
+</details>
+
+<p class="small" style="margin-top:2.5rem">This page ships inside OpenQueue (open it from Settings) and is also on the web, so you can read it on your phone while you work on your PC.</p>
+
+</div>
+</body>
+</html>
