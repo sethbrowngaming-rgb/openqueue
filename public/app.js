@@ -725,7 +725,7 @@
       <div class="panel"><div class="row"><div class="grow"><h3>Setting up a network?</h3>
         <p class="muted" style="margin:4px 0 0">The setup guide has every click for each network: where to find the keys, what to paste where, and fixes for the errors people hit.</p></div>
         <a class="btn primary" href="/guide" target="_blank" rel="noopener">Open the setup guide</a></div>
-        <p class="muted" style="margin:10px 0 0">Already set up, but a sign-in expired or you need to put your keys back in? <a href="/reconnect" target="_blank" rel="noopener">Re-enter your info</a>.</p></div>
+        <p class="muted" style="margin:10px 0 0">Already set up, but a sign-in expired or you need to put your keys back in? <a href="/reconnect" target="_blank" rel="noopener">Re-enter your info</a>. Using Claude Code? <a href="/workflow" target="_blank" rel="noopener">Post a video for every article, hands-free</a>.</p></div>
         <div class="panel">
           <h3>Test mode</h3>
           <p class="muted" style="margin:4px 0 10px">While on, posts run through the whole schedule but nothing is sent to any network. Good for a first dry run.</p>

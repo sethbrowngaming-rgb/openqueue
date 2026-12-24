@@ -36,6 +36,15 @@ const STATIC = {
   '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json',
 };
 
+// Public path -> [file in docs/, content type]
+const HTML = STATIC['.html'];
+const DOC_PAGES = {
+  '/guide': ['setup.html', HTML], '/guide.html': ['setup.html', HTML], '/setup': ['setup.html', HTML], '/setup.html': ['setup.html', HTML],
+  '/reconnect': ['reconnect.html', HTML], '/reconnect.html': ['reconnect.html', HTML],
+  '/workflow': ['workflow.html', HTML], '/workflow.html': ['workflow.html', HTML],
+  '/article-to-video-template.md': ['article-to-video-template.md', 'text/markdown; charset=utf-8'],
+};
+
 class HttpError extends Error {
   constructor(status, message, extra) { super(message); this.status = status; this.extra = extra; }
 }
@@ -566,13 +575,10 @@ async function handle(req, res) {
     throw new HttpError(404, 'Unknown request.');
   }
 
-  // The setup guide and its "already set up, need to re-enter" page. They are the same files
-  // GitHub Pages publishes from the docs folder.
-  if ((p === '/guide' || p === '/guide.html') && (req.method === 'GET' || req.method === 'HEAD')) {
-    return serveFile(req, res, path.join(__dirname, 'docs', 'setup.html'), STATIC['.html']);
-  }
-  if ((p === '/reconnect' || p === '/reconnect.html') && (req.method === 'GET' || req.method === 'HEAD')) {
-    return serveFile(req, res, path.join(__dirname, 'docs', 'reconnect.html'), STATIC['.html']);
+  // The guide pages. They are the same files GitHub Pages publishes from the docs folder, and they
+  // link to each other with plain file names, so each file answers at its own name too.
+  if ((req.method === 'GET' || req.method === 'HEAD') && DOC_PAGES[p]) {
+    return serveFile(req, res, path.join(__dirname, 'docs', DOC_PAGES[p][0]), DOC_PAGES[p][1]);
   }
 
   // Static files

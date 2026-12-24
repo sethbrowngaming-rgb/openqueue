@@ -107,8 +107,8 @@ function startMcp(url) {
     const sched = await mcp.call('create_post', {
       networks: ['youtube', 'tiktok', 'facebook', 'instagram'], media_id: mediaId, text: 'Hello from Claude', scheduled_at: soon,
       text_overrides: { tiktok: 'Short TikTok caption' },
-      youtube: { title: 'My Short', tags: ['#games', 'indie'], privacy: 'unlisted' },
-      tiktok: { privacy: 'SELF_ONLY' }, facebook: { kind: 'video' },
+      youtube: { title: 'My Short', tags: ['#games', 'indie'], privacy: 'unlisted', contains_ai_content: true },
+      tiktok: { privacy: 'SELF_ONLY', contains_ai_content: true }, facebook: { kind: 'video' },
     });
     check('schedules a post for several networks', !sched.isError && sched.data.saved === 'scheduled' && sched.data.post.status === 'scheduled' && Object.keys(sched.data.post.networks).length === 4, sched.text);
     check('warns that test mode posts nothing', /test mode/.test(String(sched.data && sched.data.note)));
@@ -118,6 +118,9 @@ function startMcp(url) {
     check('per-network settings reached OpenQueue', raw.targets.youtube.title === 'My Short' && raw.targets.youtube.privacy === 'unlisted' &&
       raw.targets.youtube.tags.join() === 'games,indie' && raw.targets.tiktok.privacy === 'SELF_ONLY' && raw.targets.tiktok.text === 'Short TikTok caption' &&
       raw.targets.facebook.kind === 'video' && raw.targets.youtube.text === null);
+    check('the AI-content flags reach YouTube and TikTok', raw.targets.youtube.synthetic === true && raw.targets.tiktok.aigc === true);
+    const plain = (await (await fetch(`http://localhost:${APP}/api/posts`)).json()).posts.find((p) => p.id === draft.data.post.id);
+    check('AI-content flags stay off unless asked', plain.targets.tiktok.aigc === false);
 
     const upcoming = await mcp.call('list_posts', { status: 'scheduled' });
     check('lists scheduled posts', upcoming.data.total === 1 && upcoming.data.posts[0].id === sched.data.post.id);

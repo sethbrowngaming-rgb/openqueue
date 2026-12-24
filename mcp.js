@@ -133,7 +133,7 @@ const TOOLS = [
         test_mode_meaning: s.dry ? 'Posts are simulated. Nothing reaches any network.' : 'Posts go out for real.',
         connected_networks: s.connected,
         public_address_set: !!(s.settings && s.settings.publicBaseUrl),
-        public_address_note: 'Threads and Instagram pull videos from the public address, which needs a running tunnel at post time.',
+        public_address_note: 'Threads, and Instagram pictures, are pulled from the public address, which needs a running tunnel at post time. Instagram and TikTok videos upload straight from this PC.',
         pc_local_time_now: localIso(),
         pc_time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       };
@@ -199,9 +199,16 @@ const TOOLS = [
             tags: { type: 'array', items: { type: 'string' } },
             privacy: { type: 'string', enum: ['public', 'unlisted', 'private'] },
             made_for_kids: { type: 'boolean' },
+            contains_ai_content: { type: 'boolean', description: 'Set true when the video has an AI voice or AI-made or altered visuals. Turns on YouTube\'s altered or synthetic content disclosure.' },
           },
         },
-        tiktok: { type: 'object', properties: { privacy: { type: 'string', enum: ['PUBLIC_TO_EVERYONE', 'MUTUAL_FOLLOW_FRIENDS', 'SELF_ONLY'], description: 'Leave out to use the account default from Settings. Unapproved TikTok apps can only post SELF_ONLY.' } } },
+        tiktok: {
+          type: 'object',
+          properties: {
+            privacy: { type: 'string', enum: ['PUBLIC_TO_EVERYONE', 'MUTUAL_FOLLOW_FRIENDS', 'SELF_ONLY'], description: 'Leave out to use the account default from Settings. Unapproved TikTok apps can only post SELF_ONLY.' },
+            contains_ai_content: { type: 'boolean', description: 'Set true when the video has an AI voice or AI-made visuals. Turns on TikTok\'s AI-generated content label.' },
+          },
+        },
         facebook: { type: 'object', properties: { kind: { type: 'string', enum: ['reel', 'video'] } } },
         instagram: { type: 'object', properties: { share_to_feed: { type: 'boolean' } } },
       },
@@ -220,8 +227,10 @@ const TOOLS = [
         if (y.tags !== undefined) targets.youtube.tags = y.tags;
         if (y.privacy) targets.youtube.privacy = y.privacy;
         if (y.made_for_kids !== undefined) targets.youtube.madeForKids = !!y.made_for_kids;
+        if (y.contains_ai_content !== undefined) targets.youtube.synthetic = !!y.contains_ai_content;
       }
       if (targets.tiktok && args.tiktok && args.tiktok.privacy) targets.tiktok.privacy = args.tiktok.privacy;
+      if (targets.tiktok && args.tiktok && args.tiktok.contains_ai_content !== undefined) targets.tiktok.aigc = !!args.tiktok.contains_ai_content;
       if (targets.facebook && args.facebook && args.facebook.kind) targets.facebook.kind = args.facebook.kind;
       if (targets.instagram && args.instagram && args.instagram.share_to_feed !== undefined) targets.instagram.shareToFeed = !!args.instagram.share_to_feed;
       const input = { text: typeof args.text === 'string' ? args.text : '', media: args.media_id ? [{ id: args.media_id }] : [], targets };

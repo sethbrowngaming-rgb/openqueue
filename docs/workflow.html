@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenQueue: post a video for every article with Claude Code</title>
+<style>
+  :root {
+    --bg: #fbfaf7; --ink: #1d1f22; --muted: #5d636b; --line: #dedbd3; --code: #efece5;
+    --accent: #a8431b; --note: #eef3f7; --note-line: #b7c9d8; --warn: #fbf0e6; --warn-line: #e3b98f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #131517; --ink: #ebe9e4; --muted: #a0a6af; --line: #2b2f34; --code: #1e2227;
+      --accent: #f18a59; --note: #182029; --note-line: #2f4558; --warn: #2a2018; --warn-line: #6b4a2b;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .wrap { max-width: 46rem; margin: 0 auto; padding: 2.5rem 1.25rem 5rem; }
+  h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 .5rem; }
+  h2 { font-size: 1.45rem; margin: 3.25rem 0 .5rem; padding-top: 1.25rem; border-top: 1px solid var(--line); line-height: 1.25; }
+  h3 { font-size: 1.08rem; margin: 1.75rem 0 .25rem; }
+  p { margin: .6rem 0; }
+  a { color: var(--accent); }
+  .lead { color: var(--muted); font-size: 1.1rem; margin-bottom: 1.5rem; }
+  .crumb { margin: 0 0 1.25rem; font-size: .95rem; }
+  ol, ul { padding-left: 1.4rem; margin: .6rem 0; }
+  li { margin: .5rem 0; padding-left: .2rem; }
+  li::marker { color: var(--muted); font-weight: 600; }
+  code { background: var(--code); padding: .08em .38em; border-radius: 4px; font: .88em ui-monospace, "Cascadia Mono", Consolas, monospace; overflow-wrap: anywhere; }
+  pre { background: var(--code); padding: .8rem 1rem; border-radius: 6px; overflow-x: auto; margin: .8rem 0; }
+  pre code { background: none; padding: 0; }
+  .note, .warn { padding: .7rem 1rem; border-radius: 6px; margin: 1rem 0; border: 1px solid var(--note-line); background: var(--note); }
+  .warn { border-color: var(--warn-line); background: var(--warn); }
+  .note p:first-child, .warn p:first-child { margin-top: 0; }
+  .note p:last-child, .warn p:last-child { margin-bottom: 0; }
+  nav.toc { border: 1px solid var(--line); border-radius: 8px; padding: .9rem 1.2rem; margin: 1.5rem 0 0; }
+  nav.toc strong { display: block; margin-bottom: .25rem; }
+  nav.toc ul { list-style: none; padding: 0; columns: 2; column-gap: 1.5rem; }
+  nav.toc li { margin: .2rem 0; padding: 0; }
+  table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+  th, td { text-align: left; vertical-align: top; padding: .55rem .7rem; border-bottom: 1px solid var(--line); }
+  th { font-weight: 600; color: var(--muted); }
+  .tablewrap { overflow-x: auto; }
+  details { border: 1px solid var(--line); border-radius: 6px; padding: .1rem 1rem; margin: .6rem 0; }
+  summary { cursor: pointer; padding: .55rem 0; font-weight: 600; }
+  details[open] summary { margin-bottom: .1rem; }
+  .small { color: var(--muted); font-size: .92rem; }
+  pre.tmpl { font-size: .84rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 36rem; overflow: auto; }
+  @media (max-width: 40rem) {
+    nav.toc ul { columns: 1; } h1 { font-size: 1.65rem; }
+    table, tbody, tr, td { display: block; width: 100%; }
+    thead { display: none; }
+    tr { border: 1px solid var(--line); border-radius: 6px; margin: .8rem 0; padding: .25rem 0; }
+    td { border: 0; padding: .3rem .8rem; }
+    td::before { content: attr(data-label); display: block; color: var(--muted); font-size: .8rem; font-weight: 600; }
+    td:first-child::before { display: none; }
+    td:first-child { font-weight: 600; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<p class="crumb"><a href="setup.html">&larr; Setup guide</a> &middot; <a href="reconnect.html">Re-enter your info</a></p>
+<h1>Post a video for every article, hands-free</h1>
+<p class="lead">Claude Code writes the article, makes a short video, and waits for your yes. Then it pushes the article to GitHub and schedules the video in OpenQueue with a description that links to the article. This page shows how to set that up for yourself.</p>
+
+<div class="note">
+  <p><strong>What you stay in charge of.</strong> Nothing is pushed and nothing is scheduled until you say yes at a checkpoint. It schedules posts. It never posts instantly unless you tell it to. Your network keys stay inside OpenQueue and Claude never sees them. Checked December 2026.</p>
+</div>
+
+<nav class="toc" aria-label="Sections">
+  <strong>Jump to</strong>
+  <ul>
+    <li><a href="#flow">What happens</a></li>
+    <li><a href="#need">What you need</a></li>
+    <li><a href="#setup">Set it up</a></li>
+    <li><a href="#run">Run it</a></li>
+    <li><a href="#rules">The posting rules</a></li>
+    <li><a href="#template">The template</a></li>
+    <li><a href="#custom">Make it yours</a></li>
+    <li><a href="#problems">When something goes wrong</a></li>
+  </ul>
+</nav>
+
+<h2 id="flow">What happens</h2>
+<ol>
+  <li>You type <strong>write an article</strong> in Claude Code. It checks that its tools are ready, picks a recent story (or uses yours), and researches it.</li>
+  <li>It writes the article as one web page, checks every claim, checks that every image loads, and runs the text through Copyleaks if you have that connected.</li>
+  <li>It makes a vertical video under 60 seconds with narration and music, and writes the description.</li>
+  <li><strong>Checkpoint.</strong> It shows you everything, plus the posting plan: which networks, what time, what caption. You say yes or ask for changes.</li>
+  <li>It pushes the article to GitHub, works out the article's web address, and checks that the address really shows the article.</li>
+  <li>It puts that address into the description, uploads the video to OpenQueue, and <strong>schedules</strong> the post. You see it in OpenQueue's calendar and can still change or cancel it there.</li>
+</ol>
+
+<h2 id="need">What you need</h2>
+<ul>
+  <li><strong>OpenQueue, the PC version, running on your computer.</strong> Claude Code talks to it on your own machine. The connector does not work with a hosted OpenQueue yet. Set up each network first with the <a href="setup.html">setup guide</a>.</li>
+  <li><strong>Claude Code</strong>, signed in to a Claude account that includes it. The <a href="https://code.claude.com/docs/en/setup">official setup page</a> lists what it takes and how to install it.</li>
+  <li><strong>Node 22 or newer</strong> (OpenQueue needs it) and <strong>Git</strong>.</li>
+  <li><strong>ffmpeg</strong> for making the video. Claude Code can check for it and tell you how to install it.</li>
+  <li><strong>A GitHub repo for your articles</strong>, published somewhere that gives each article a web address (GitHub Pages works).</li>
+  <li><strong>Optional:</strong> the Copyleaks connector, for originality and AI-content checks.</li>
+</ul>
+
+<h2 id="setup">Set it up</h2>
+<p>You do this once.</p>
+
+<h3>1. Install Claude Code</h3>
+<p>On Windows, open PowerShell and run the command from the official page. At the time of writing it is:</p>
+<pre><code>irm https://claude.ai/install.ps1 | iex</code></pre>
+<p>On Mac or Linux it is <code>curl -fsSL https://claude.ai/install.sh | bash</code>. If the page shows something different, trust the page.</p>
+
+<h3>2. Connect OpenQueue to Claude Code</h3>
+<p>Start OpenQueue. Then, in a normal terminal, run this once. Use the real path to <code>mcp.js</code> inside your OpenQueue folder:</p>
+<pre><code>claude mcp add openqueue --scope user -- node C:\Users\YOU\openqueue\mcp.js</code></pre>
+<p>If OpenQueue runs on another port, add <code>--env OPENQUEUE_URL=http://localhost:4000</code> before the double dash. If your path has spaces, put it in quotes. <code>--scope user</code> makes it available in every folder.</p>
+<p>Check it: <code>claude mcp list</code> should show <code>openqueue</code>. In a Claude Code session, ask <em>Check OpenQueue's status</em>. It should list your connected networks, whether test mode is on, and your PC's time zone.</p>
+
+<h3>3. Optional: connect Copyleaks</h3>
+<pre><code>claude mcp add --transport http copyleaks_app https://extensions.copyleaks.com/mcp</code></pre>
+<p>If it asks you to sign in, open <code>/mcp</code> inside Claude Code and follow the sign-in. The workflow runs the article through it and shows you the scores at the checkpoint. Without it, the checkpoint says the check was skipped.</p>
+
+<h3>4. Give Claude Code the instructions</h3>
+<p>Claude Code reads a file named <code>CLAUDE.md</code> at the start of every session in a folder. Open the <a href="#template">template below</a>, fill in the lines marked CHANGE ME, and save it as <code>CLAUDE.md</code> in the folder where your articles repo is cloned. Start Claude Code from that folder.</p>
+<p>Prefer a private copy that never goes into your repo? Save it as a skill instead: a file at <code>~/.claude/skills/write-article/SKILL.md</code> that begins with a short header giving a <code>name</code> and a <code>description</code> (for example <em>Writes an article, makes a video, and posts it. Use when I say "write an article"</em>). Then you can also start it by typing <code>/write-article</code>.</p>
+
+<h3>5. Do a dry run</h3>
+<p>Before the first real one, turn on <strong>Test mode</strong> in OpenQueue's Settings. A scheduled post then runs through the whole schedule but nothing is sent to any network. Say <em>write an article</em>, go through the checkpoint, and look at the post in OpenQueue's calendar. Turn Test mode off when it looks right.</p>
+
+<h2 id="run">Run it</h2>
+<p>In your articles folder, start Claude Code and type <strong>write an article</strong>, or <strong>write an article about</strong> and your topic. It then works on its own until the checkpoint. When it shows you the finished pieces:</p>
+<ul>
+  <li>Open the article and the video. Read the posting plan at the bottom: networks, time, caption, privacy, and disclosures.</li>
+  <li>Say <strong>yes</strong> to push and schedule exactly that. Or tell it what to change. It shows you the changed part and asks again.</li>
+</ul>
+<p>Claude Code also asks permission the first time it uses each tool. Allow the OpenQueue tools you trust. <strong>Don't set "always allow" on <code>publish_now</code></strong>, the one that posts immediately, so it stays a deliberate decision.</p>
+
+<h2 id="rules">The posting rules, and why</h2>
+<div class="tablewrap"><table>
+  <thead><tr><th>Rule</th><th>Why</th></tr></thead>
+  <tbody>
+    <tr><td data-label="Rule">Schedule, never post right away</td><td data-label="Why">A scheduled post sits in OpenQueue's calendar where you can still move or cancel it. A posted video can't be taken back from here.</td></tr>
+    <tr><td data-label="Rule">One yes covers the push and the scheduling</td><td data-label="Why">The only thing that changes after your yes is the link, because the article's address doesn't exist until it is pushed. The address is fetched and checked before it goes into the caption.</td></tr>
+    <tr><td data-label="Rule">The time carries your UTC offset</td><td data-label="Why">OpenQueue refuses times without one, and times in the past. It tells Claude your PC's time zone so the time you approved is the time that posts.</td></tr>
+    <tr><td data-label="Rule">TikTok posts as "Only me" at first</td><td data-label="Why">TikTok keeps apps it hasn't audited private. After the app passes its review, switch the privacy to public. Until then, publish the video from the TikTok app when you want it public.</td></tr>
+    <tr><td data-label="Rule">Mark AI-made voice or visuals</td><td data-label="Why">YouTube and TikTok both have a switch for AI-generated content, and the connector can set it (<code>contains_ai_content</code>). Instagram has none in OpenQueue, so set its label in the Instagram app if you need one.</td></tr>
+    <tr><td data-label="Rule">Your PC must be on and OpenQueue running at post time</td><td data-label="Why">OpenQueue posts from your computer. A normal video post to YouTube, Instagram and TikTok doesn't need the tunnel. Threads posts and Instagram pictures do.</td></tr>
+    <tr><td data-label="Rule">Keys never go in the chat</td><td data-label="Why">The keys sit in OpenQueue's Settings. Claude Code only ever talks to OpenQueue's local address.</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="template">The template</h2>
+<p>This is the generic version. It covers the plumbing: the checkpoint, the git commits, and the posting. Your own voice and sourcing rules go in the last section. You can also <a href="article-to-video-template.md">open it as a plain file</a>.</p>
+<details open>
+  <summary>Show the template</summary>
+  <pre class="tmpl"><code># Article to video to post (template)
+
+Edit the lines marked CHANGE ME, then save this file as CLAUDE.md in the folder of your articles repo.
+
+## SETTINGS
+
+- Topic area: CHANGE ME (for example "indie game development news")
+- Articles repo: CHANGE ME (your-github-name/your-articles-repo), branch main
+- How the articles are published: CHANGE ME (for example "GitHub Pages, address is https://your-github-name.github.io/your-articles-repo/&lt;file&gt;")
+- Git author name: CHANGE ME
+- Git author email: CHANGE ME (use the email on your GitHub account)
+- Post to these networks: YouTube, Instagram, TikTok (only networks that show as connected in OpenQueue)
+
+## RULES THAT ALWAYS APPLY
+
+- Work in my local clone of the articles repo. Save drafts in `drafts/&lt;slug&gt;/` and move them into place only after I confirm.
+- Never read, print, copy, or ask me for any API key, token, or password. Network keys live only inside OpenQueue's Settings page.
+- Post only through the `openqueue` connector. Never by browser automation or by calling a network directly.
+- Never call `publish_now` unless I say "post it now" in this session. Schedule posts instead.
+- Do not push and do not schedule anything until I confirm at the CONFIRMATION GATE.
+
+## TRIGGER
+
+When I say "write an article", run the whole WORKFLOW without asking me for the topic or the steps. Stop only at the CONFIRMATION GATE. If I name a topic, use it. If not, pick one.
+
+## WORKFLOW
+
+0. PREFLIGHT
+   - `git pull`. Check `ffmpeg -version`. Call the OpenQueue `status` tool and note the connected networks, test mode, and the PC's time and time zone.
+   - If OpenQueue is not running, carry on and say at the gate that posting needs it started.
+
+1. TOPIC
+   - Search the web for recent news in the topic area (last 7 days). Pick one well-documented story that is not already in the repo. Tell me the topic in one line.
+
+2. RESEARCH AND ARTICLE
+   - Collect sources, keep a claim ledger (claim, evidence, source, confidence), write the article as one HTML file, then attack it and rewrite it.
+   - Images go in an `images/` folder next to the article, with relative paths and alt text. Before the gate, open the page in a headless browser and confirm every image loaded.
+
+3. VIDEO
+   - One vertical MP4: 1080x1920, H.264 video, AAC audio, under 60 seconds, with narration and music.
+   - Music must be original or royalty-free with a license that allows social media. Use a synthetic voice, never a copy of a real person's voice.
+   - Check it with `ffprobe` (size, length, audio track).
+
+4. DESCRIPTION
+   - Save `description.txt` with a caption that includes the marker [PASTE ARTICLE LINK HERE].
+   - Also write a YouTube title (100 characters or fewer) and 3 to 6 tags.
+   - Limits: TikTok and Instagram captions 2,200 characters, YouTube description 5,000, Threads 500.
+
+5. CONFIRMATION GATE
+   - Show me the article, the video, the description, the claim ledger, and the POSTING PLAN: networks, exact time in my time zone, caption per network, YouTube title/tags/privacy, whether OpenQueue is in test mode, and anything the platforms may want disclosed (AI voice, AI images).
+   - Wait for my yes. My yes covers the push and the scheduling as shown. Replacing the link marker with the real link is the only change allowed afterwards.
+
+6. PUSH
+   - Commit as me (see GIT IDENTITY). Push the article first, work out its live address, fetch it, and confirm it really returns the article. If it never comes up, stop and tell me.
+   - Put the verified link into `description.txt` (no marker may remain). Then commit and push the video, then the description and claim ledger.
+
+7. POST WITH OPENQUEUE
+   - `status` again. Then `upload_media` with the absolute path of the MP4.
+   - `create_post` with the networks, the caption (real link inside), `text_overrides` only where a network needs one, the `media_id`, and `scheduled_at` as ISO 8601 with my UTC offset (for example 2026-12-26T18:00:00-06:00).
+   - `youtube`: title, tags, privacy, and `contains_ai_content: true` if the voice or visuals are AI-made.
+   - `tiktok`: `privacy: "SELF_ONLY"` until TikTok approves my app, and `contains_ai_content: true` if the voice or visuals are AI-made.
+   - Then `list_posts` with status `scheduled` and tell me the post id, networks, time, and any warnings.
+   - If it is refused, fix what the error names and try once more. If it still fails, save the caption in `drafts/&lt;slug&gt;/post-ready.txt`, tell me what OpenQueue said, and stop.
+   - When I ask how it went, call `list_posts` and report each network's result as it is.
+
+## GIT IDENTITY
+
+Run these inside the repo before the first commit:
+
+    git config user.name "YOUR NAME"
+    git config user.email "YOUR EMAIL"
+
+Commit and push to main. Keep a "Co-Authored-By: Claude" line at the end of each commit message. After pushing, confirm the commits show my account as the author.
+
+## YOUR OWN WRITING RULES
+
+Add your own here: your voice, your sourcing standards, what to avoid. The sections above only cover the plumbing.</code></pre>
+</details>
+
+<h2 id="custom">Make it yours</h2>
+<ul>
+  <li><strong>Different networks.</strong> Change the "Post to these networks" line. Only networks that show as connected in OpenQueue will work.</li>
+  <li><strong>Different video length or style.</strong> Edit step 3. If you add a reference repo for video style, tell it to clone the repo once and read only what it needs.</li>
+  <li><strong>Several posts a day.</strong> Add a line saying how many, and which time slots to use. OpenQueue has no post limit.</li>
+  <li><strong>Not articles at all.</strong> Steps 3 to 7 only need a finished video file and a caption. Replace steps 1 and 2 with however you make the video.</li>
+</ul>
+
+<h2 id="problems">When something goes wrong</h2>
+
+<details>
+  <summary>Claude says it can't find OpenQueue, or <code>claude mcp list</code> doesn't show it</summary>
+  <p>Run the <code>claude mcp add</code> command again with the full path to <code>mcp.js</code>, then start a new Claude Code session. Make sure OpenQueue itself is running. The connector talks to it on your own computer, so it can't reach OpenQueue if it is off.</p>
+</details>
+
+<details>
+  <summary>"Not scheduled" with a list of reasons</summary>
+  <p>OpenQueue is telling you what it needs: a YouTube title, a video for TikTok or YouTube, a time in the future, or a public link for Threads. Claude Code fixes it and tries once more. If it still fails, it saves the caption in <code>drafts/&lt;slug&gt;/post-ready.txt</code> and stops.</p>
+</details>
+
+<details>
+  <summary>The post didn't go out at the scheduled time</summary>
+  <p>Your PC was probably asleep or OpenQueue wasn't running. Open OpenQueue. If it is less than the "still post when late" window (Settings, Posting), it goes out right away. Otherwise open the post in the calendar and press <strong>Retry failed networks</strong> or move it to a new time.</p>
+</details>
+
+<details>
+  <summary>YouTube or Instagram says the sign-in expired</summary>
+  <p>That is a sign-in, not a setup problem. See <a href="reconnect.html">Re-enter your info</a>.</p>
+</details>
+
+<details>
+  <summary>The article's address never comes up</summary>
+  <p>GitHub Pages can take a few minutes after a push. The workflow waits and checks. If it gives up, it stops before writing the link into the caption, because a caption with a dead link is worse than a late post. Check that Pages is turned on for the repo, then tell Claude Code to continue from the posting step.</p>
+</details>
+
+<details>
+  <summary>An image shows up broken in the article</summary>
+  <p>Almost always an image path that only works on your PC. The template tells Claude Code to keep images in an <code>images/</code> folder next to the article with relative paths, and to check in a headless browser that each one loaded before the checkpoint.</p>
+</details>
+
+<p class="small" style="margin-top:2.5rem">This page ships inside OpenQueue (open it at <code>/workflow</code>) and is also on the web. Claude Code changes its commands and screens now and then. If one doesn't match, check the official <a href="https://code.claude.com/docs/en/mcp">MCP page</a>.</p>
+
+</div>
+</body>
+</html>

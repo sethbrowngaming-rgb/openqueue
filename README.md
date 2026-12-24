@@ -174,9 +174,11 @@ Through the tunnel, only the files for your posts and the sign-in return pages a
 
 If Claude can't find `node`, put the full path to `node.exe` in `command`. If the server doesn't show up, look at the logs in `%APPDATA%\Claude\logs`.
 
-**What Claude can do through it:** check status, list posts, add a video or image from a file on this PC, create drafts, schedule or reschedule, take a post back to a draft, retry failed networks, and read analytics. It saves a draft unless you give it a time, and it refuses times in the past. Posting right now (`publish_now`) only works when you've told it to in the chat. The same rules as always apply: OpenQueue posts only while it is running and the PC is awake, and Threads and Instagram videos need a running tunnel.
+**What Claude can do through it:** check status, list posts, add a video or image from a file on this PC, create drafts, schedule or reschedule, take a post back to a draft, retry failed networks, and read analytics. It saves a draft unless you give it a time, and it refuses times in the past. Posting right now (`publish_now`) only works when you've told it to in the chat. The same rules as always apply: OpenQueue posts only while it is running and the PC is awake, and Threads posts and Instagram pictures need a running tunnel (Instagram videos upload straight from your PC and don't).
 
 It works from chats in the desktop app on that PC. Chats on a phone or the web can use it only when they are linked to that PC through the desktop app, and never when the PC is off.
+
+**Claude Code instead of the desktop app:** run `claude mcp add openqueue --scope user -- node C:\Users\YOU\openqueue\mcp.js` (use the real path, and add `--env OPENQUEUE_URL=http://localhost:4000` before the `--` if you changed the port). There is a full walkthrough for having Claude Code write an article, make a short video, and schedule it here with the article's link in the caption: [`docs/workflow.html`](docs/workflow.html), also at `/workflow` inside the app, with a copy-and-edit template in [`docs/article-to-video-template.md`](docs/article-to-video-template.md). The connector can mark a video as AI-made on YouTube and TikTok (`contains_ai_content`).
 
 ## Your data
 

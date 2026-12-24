@@ -243,6 +243,32 @@ async function main() {
   check('the re-enter page holds no keys or secrets', !/(AIza|GOCSPX|EAA[A-Za-z0-9]{20}|sbaw[a-z0-9]{10})/.test(recHtml));
   check('the re-enter page is not served through a tunnel host', (await rawGet('/reconnect', 'abc.trycloudflare.com')).status === 403);
   check('the Settings page links to the re-enter page', /Re-enter your info/.test(fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8')));
+  // The guide pages link to each other by file name, so every such link must open inside the app.
+  const wfRes = await fetch(`http://localhost:${APP}/workflow`);
+  const wfHtml = await wfRes.text();
+  check('the article-to-video page opens inside the app', wfRes.status === 200 && /Post a video for every article/.test(wfHtml));
+  const tmplRes = await fetch(`http://localhost:${APP}/article-to-video-template.md`);
+  const tmplText = await tmplRes.text();
+  check('the template opens as plain text', tmplRes.status === 200 && /text\/markdown/.test(tmplRes.headers.get('content-type')) && /Article to video to post/.test(tmplText));
+  const unesc = (t) => t.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  const embedded = unesc((/<pre class="tmpl"><code>([\s\S]*?)<\/code><\/pre>/.exec(wfHtml) || [])[1] || '');
+  check('the template on the page is the same as the template file', embedded.trim() === tmplText.trim());
+  const wfAnchors = ['flow', 'need', 'setup', 'run', 'rules', 'template', 'custom', 'problems'];
+  check('the article-to-video page has every section it lists', wfAnchors.every((a) => wfHtml.includes(`id="${a}"`)));
+  const wfLinks = [...wfHtml.matchAll(/href="#([a-z]+)"/g)].map((m) => m[1]);
+  check('every link inside the article-to-video page points at a real section', wfLinks.length > 6 && wfLinks.every((a) => wfHtml.includes(`id="${a}"`)));
+  let badLinks = [];
+  for (const [name, html] of [['guide', guideHtml], ['reconnect', recHtml], ['workflow', wfHtml]]) {
+    for (const m of html.matchAll(/href="([a-z-]+\.(?:html|md))(#[a-z]+)?"/g)) {
+      const r = await fetch(`http://localhost:${APP}/${m[1]}`);
+      const body = await r.text();
+      if (r.status !== 200 || (m[2] && m[1].endsWith('.html') && !body.includes(`id="${m[2].slice(1)}"`))) badLinks.push(`${name} -> ${m[1]}${m[2] || ''}`);
+    }
+  }
+  check('every link between the guide pages opens inside the app', badLinks.length === 0, badLinks.join(', '));
+  check('the guide and the article-to-video page link to each other', /href="workflow\.html"/.test(guideHtml) && /href="setup\.html"/.test(wfHtml));
+  check('the article-to-video page holds no keys or secrets', !/(AIza|GOCSPX|EAA[A-Za-z0-9]{20}|sbaw[a-z0-9]{10})/.test(wfHtml));
+  check('the article-to-video page is not served through a tunnel host', (await rawGet('/workflow', 'abc.trycloudflare.com')).status === 403);
   // Every button the page tells people to press must exist somewhere in the app.
   const appJs = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
   const named = ['Reconnect', 'Test connection', 'Save settings', 'Retry failed networks', 'Connect Facebook + Instagram', 'Connect Threads', 'Public link'];
