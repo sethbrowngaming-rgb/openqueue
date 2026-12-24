@@ -229,6 +229,24 @@ async function main() {
   check('the guide holds no keys or secrets', !/(AIza|GOCSPX|EAA[A-Za-z0-9]{20}|sbaw[a-z0-9]{10})/.test(guideHtml));
   check('the guide is not served through a tunnel host', (await rawGet('/guide', 'abc.trycloudflare.com')).status === 403);
   check('the Settings page links to the guide', /How to get these/.test(fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8')) && /Open the setup guide/.test(fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8')));
+  const recRes = await fetch(`http://localhost:${APP}/reconnect`);
+  const recHtml = await recRes.text();
+  check('the re-enter page opens inside the app', recRes.status === 200 && /text\/html/.test(recRes.headers.get('content-type')) && /Already set up\? Re-enter your info/.test(recHtml));
+  check('/reconnect.html opens the same page', (await (await fetch(`http://localhost:${APP}/reconnect.html`)).text()) === recHtml);
+  const recAnchors = ['which', 'reconnect', 'newpc', 'tunnel', 'newsecret', 'hosted', 'done'];
+  check('the re-enter page has every case it lists', recAnchors.every((a) => recHtml.includes(`id="${a}"`)));
+  const recLinks = [...recHtml.matchAll(/href="#([a-z]+)"/g)].map((m) => m[1]);
+  check('every link inside the re-enter page points at a real section', recLinks.length > 5 && recLinks.every((a) => recHtml.includes(`id="${a}"`)), recLinks.filter((a) => !recHtml.includes(`id="${a}"`)).join(','));
+  const toGuide = [...recHtml.matchAll(/href="setup\.html#([a-z]+)"/g)].map((m) => m[1]);
+  check('links from the re-enter page into the guide hit real sections', toGuide.length >= 3 && toGuide.every((a) => guideHtml.includes(`id="${a}"`)), toGuide.filter((a) => !guideHtml.includes(`id="${a}"`)).join(','));
+  check('the guide links to the re-enter page', /href="reconnect\.html"/.test(guideHtml));
+  check('the re-enter page holds no keys or secrets', !/(AIza|GOCSPX|EAA[A-Za-z0-9]{20}|sbaw[a-z0-9]{10})/.test(recHtml));
+  check('the re-enter page is not served through a tunnel host', (await rawGet('/reconnect', 'abc.trycloudflare.com')).status === 403);
+  check('the Settings page links to the re-enter page', /Re-enter your info/.test(fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8')));
+  // Every button the page tells people to press must exist somewhere in the app.
+  const appJs = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
+  const named = ['Reconnect', 'Test connection', 'Save settings', 'Retry failed networks', 'Connect Facebook + Instagram', 'Connect Threads', 'Public link'];
+  check('the buttons the re-enter page names exist in the app', named.every((n) => appJs.includes(n.replace('Connect Facebook + Instagram', 'Facebook + Instagram').replace('Connect Threads', 'Threads'))), named.filter((n) => !appJs.includes(n)).join(','));
 
   /* --------------------------------------------------- sign-in buttons */
   console.log('\nSign-in buttons (Facebook, Instagram, Threads)');

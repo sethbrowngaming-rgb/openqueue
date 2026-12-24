@@ -566,9 +566,13 @@ async function handle(req, res) {
     throw new HttpError(404, 'Unknown request.');
   }
 
-  // The setup guide. It is the same file GitHub Pages publishes from the docs folder.
+  // The setup guide and its "already set up, need to re-enter" page. They are the same files
+  // GitHub Pages publishes from the docs folder.
   if ((p === '/guide' || p === '/guide.html') && (req.method === 'GET' || req.method === 'HEAD')) {
     return serveFile(req, res, path.join(__dirname, 'docs', 'setup.html'), STATIC['.html']);
+  }
+  if ((p === '/reconnect' || p === '/reconnect.html') && (req.method === 'GET' || req.method === 'HEAD')) {
+    return serveFile(req, res, path.join(__dirname, 'docs', 'reconnect.html'), STATIC['.html']);
   }
 
   // Static files

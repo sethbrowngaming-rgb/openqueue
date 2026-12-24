@@ -96,6 +96,8 @@ async function main() {
   check('uploaded files need a login', r.status === 302 || r.status === 401);
   r = await call('GET', '/oauth/facebook/start', { json: false });
   check('sign-in starts need a login', r.status === 302 && r.headers.get('location') === '/login');
+  r = await call('GET', '/reconnect', { json: false });
+  check('the re-enter page needs a login too', r.status === 302 && r.headers.get('location') === '/login');
   r = await call('GET', '/pub/abcdef/x.mp4', { json: false });
   check('a public media link that does not exist is a plain 404', r.status === 404);
   r = await call('GET', '/oauth/threads/callback?code=x&state=nope', { json: false });
@@ -114,6 +116,8 @@ async function main() {
   check('the cookie is HttpOnly, SameSite and Secure', /HttpOnly/.test(r.setCookie) && /SameSite=Lax/.test(r.setCookie) && /Secure/.test(r.setCookie));
   check('the cookie lasts about a month', /Max-Age=2592000/.test(r.setCookie));
 
+  r = await call('GET', '/reconnect', { cookie, json: false });
+  check('the re-enter page opens once signed in', r.status === 200 && /Re-enter your info/.test(r.text));
   r = await call('GET', '/api/state', { cookie });
   check('the API works with the cookie', r.status === 200 && r.data.hosted === true);
   check('the app reports its public address', r.data.localUrl === PUBLIC && r.data.hostedAddress === PUBLIC);

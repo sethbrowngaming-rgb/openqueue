@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenQueue: already set up? Re-enter your info</title>
+<style>
+  :root {
+    --bg: #fbfaf7; --ink: #1d1f22; --muted: #5d636b; --line: #dedbd3; --code: #efece5;
+    --accent: #a8431b; --note: #eef3f7; --note-line: #b7c9d8; --warn: #fbf0e6; --warn-line: #e3b98f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #131517; --ink: #ebe9e4; --muted: #a0a6af; --line: #2b2f34; --code: #1e2227;
+      --accent: #f18a59; --note: #182029; --note-line: #2f4558; --warn: #2a2018; --warn-line: #6b4a2b;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .wrap { max-width: 46rem; margin: 0 auto; padding: 2.5rem 1.25rem 5rem; }
+  h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 .5rem; }
+  h2 { font-size: 1.45rem; margin: 3.25rem 0 .5rem; padding-top: 1.25rem; border-top: 1px solid var(--line); line-height: 1.25; }
+  h3 { font-size: 1.08rem; margin: 1.75rem 0 .25rem; }
+  p { margin: .6rem 0; }
+  a { color: var(--accent); }
+  .lead { color: var(--muted); font-size: 1.1rem; margin-bottom: 1.5rem; }
+  .crumb { margin: 0 0 1.25rem; font-size: .95rem; }
+  ol, ul { padding-left: 1.4rem; margin: .6rem 0; }
+  li { margin: .5rem 0; padding-left: .2rem; }
+  li::marker { color: var(--muted); font-weight: 600; }
+  code { background: var(--code); padding: .08em .38em; border-radius: 4px; font: .88em ui-monospace, "Cascadia Mono", Consolas, monospace; overflow-wrap: anywhere; }
+  pre { background: var(--code); padding: .8rem 1rem; border-radius: 6px; overflow-x: auto; margin: .8rem 0; }
+  pre code { background: none; padding: 0; }
+  .note, .warn { padding: .7rem 1rem; border-radius: 6px; margin: 1rem 0; border: 1px solid var(--note-line); background: var(--note); }
+  .warn { border-color: var(--warn-line); background: var(--warn); }
+  .note p:first-child, .warn p:first-child { margin-top: 0; }
+  .note p:last-child, .warn p:last-child { margin-bottom: 0; }
+  nav.toc { border: 1px solid var(--line); border-radius: 8px; padding: .9rem 1.2rem; margin: 1.5rem 0 0; }
+  nav.toc strong { display: block; margin-bottom: .25rem; }
+  nav.toc ul { list-style: none; padding: 0; columns: 2; column-gap: 1.5rem; }
+  nav.toc li { margin: .2rem 0; padding: 0; }
+  table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+  th, td { text-align: left; vertical-align: top; padding: .55rem .7rem; border-bottom: 1px solid var(--line); }
+  th { font-weight: 600; color: var(--muted); }
+  .tablewrap { overflow-x: auto; }
+  details { border: 1px solid var(--line); border-radius: 6px; padding: .1rem 1rem; margin: .6rem 0; }
+  summary { cursor: pointer; padding: .55rem 0; font-weight: 600; }
+  details[open] summary { margin-bottom: .1rem; }
+  .small { color: var(--muted); font-size: .92rem; }
+  @media (max-width: 40rem) {
+    nav.toc ul { columns: 1; } h1 { font-size: 1.65rem; }
+    table, tbody, tr, td { display: block; width: 100%; }
+    thead { display: none; }
+    tr { border: 1px solid var(--line); border-radius: 6px; margin: .8rem 0; padding: .25rem 0; }
+    td { border: 0; padding: .3rem .8rem; }
+    td::before { content: attr(data-label); display: block; color: var(--muted); font-size: .8rem; font-weight: 600; }
+    td:first-child::before { display: none; }
+    td:first-child { font-weight: 600; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<p class="crumb"><a href="setup.html">&larr; Setup guide</a> (the first-time steps)</p>
+<h1>Already set up? Re-enter your info</h1>
+<p class="lead">You made your apps on each network's developer site and connected OpenQueue once. Now something needs to go back in. This page says which of the few cases you are in and what to do. It does not repeat the first-time setup.</p>
+
+<div class="note">
+  <p><strong>The good news.</strong> The apps you made on the developer sites are still there. You almost never repeat those steps. Nearly every case below is one of two things: press <strong>Reconnect</strong> on a card, or paste the same <strong>ID</strong> and <strong>secret</strong> again. Checked December 2026.</p>
+</div>
+
+<h2 id="which">Which one is yours?</h2>
+<div class="tablewrap"><table>
+  <thead><tr><th>What you see</th><th>Go to</th></tr></thead>
+  <tbody>
+    <tr><td data-label="What you see">A card says <strong>Keys saved, sign-in needed</strong>, or a failed post says <em>Reconnect ... in Settings</em></td><td data-label="Go to"><a href="#reconnect">Just press Reconnect</a></td></tr>
+    <tr><td data-label="What you see">Every card is blank or says <strong>Not connected</strong>: new PC, reinstall, deleted <code>data</code> folder, or a hosted server that lost its files</td><td data-label="Go to"><a href="#newpc">Everything is blank</a></td></tr>
+    <tr><td data-label="What you see">The tunnel address changed, or <em>This site can't be reached</em> after signing in</td><td data-label="Go to"><a href="#tunnel">The tunnel address changed</a></td></tr>
+    <tr><td data-label="What you see">You made a new secret, or an old one leaked</td><td data-label="Go to"><a href="#newsecret">You replaced a secret</a></td></tr>
+    <tr><td data-label="What you see">OpenQueue is on a server and you lost the password or moved it</td><td data-label="Go to"><a href="#hosted">Running on the web</a></td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="reconnect">Just press Reconnect</h2>
+<p>This is the most common case. Your ID and secret are still saved. Only the sign-in (the permission you gave when you pressed Connect) is gone, so only that needs redoing.</p>
+
+<ol>
+  <li>Open OpenQueue, <strong>Settings</strong>, and find the network's card.</li>
+  <li>Press <strong>Reconnect</strong> (the button says <strong>Connect</strong> if it was never signed in). Sign in and allow everything it asks.</li>
+  <li>Press <strong>Test connection</strong>. It should show a green check and your account name.</li>
+  <li>Open the failed post in the calendar and press <strong>Retry failed networks</strong>.</li>
+</ol>
+<p><strong>Do not retype the ID or secret.</strong> The secret boxes show <em>Saved. Type to replace.</em> That means it is saved. Leave it alone.</p>
+
+<h3>Why each sign-in stops, and how long it lasts</h3>
+<div class="tablewrap"><table>
+  <thead><tr><th>Network</th><th>It stops when</th><th>OpenQueue does by itself</th></tr></thead>
+  <tbody>
+    <tr><td data-label="Network">YouTube</td><td data-label="It stops when">Your Google Cloud app is still in <strong>Testing</strong>: Google ends the sign-in after 7 days. Also if you remove OpenQueue's access in your Google account. Google also deletes an OAuth client that sits unused for 6 months, and you can restore it within 30 days.</td><td data-label="OpenQueue does by itself">Renews the short access pass each time it posts. It cannot get past a 7-day Testing limit. Publish the app (see <a href="setup.html#youtube">The 7-day catch</a>).</td></tr>
+    <tr><td data-label="Network">TikTok</td><td data-label="It stops when">You remove OpenQueue's access in TikTok, or the sign-in goes unused for a very long time. TikTok's refresh sign-in is good for 365 days.</td><td data-label="OpenQueue does by itself">Renews the 24-hour access pass whenever it posts and saves the new refresh sign-in.</td></tr>
+    <tr><td data-label="Network">Facebook and Instagram</td><td data-label="It stops when">The Page token has no expiry of its own. It stops when the Facebook account's password changes, the account loses its role on the Page, or the app is removed from the account.</td><td data-label="OpenQueue does by itself">Nothing to renew. Press <strong>Connect Facebook + Instagram</strong> again to get a new token.</td></tr>
+    <tr><td data-label="Network">Threads</td><td data-label="It stops when">The sign-in lasts 60 days and must be renewed before then. If it is not renewed within 60 days it dies and cannot be revived.</td><td data-label="OpenQueue does by itself">Renews it every month while OpenQueue is running. If OpenQueue was off for more than 60 days, press <strong>Connect Threads</strong>.</td></tr>
+  </tbody>
+</table></div>
+
+<div class="warn">
+  <p><strong>Changed your Facebook password?</strong> Every Facebook and Instagram sign-in made before the change stops working. Press <strong>Connect Facebook + Instagram</strong> once afterward. Nothing else needs touching.</p>
+</div>
+
+<h2 id="newpc">Everything is blank</h2>
+<p>This happens on a new PC, after reinstalling Windows, after deleting the OpenQueue folder, or on a hosted server that lost its disk. OpenQueue keeps everything in one place, the <strong><code>data</code> folder</strong> next to the app. If you can get that folder back, there is nothing to re-enter.</p>
+
+<h3>Option A: bring the data folder with you (best)</h3>
+<ol>
+  <li>Close OpenQueue on the old PC (close its black window).</li>
+  <li>Copy the whole <code>data</code> folder from the old OpenQueue folder into the new OpenQueue folder, next to <code>server.js</code>. It holds <code>db.json</code> (your posts, settings and keys) and <code>media</code> (your uploaded files).</li>
+  <li>Start OpenQueue. Your cards, scheduled posts and sign-ins are back.</li>
+</ol>
+<div class="warn">
+  <p><strong>That folder holds your keys in plain text.</strong> Move it on a USB stick or straight between your own computers. Don't email it, upload it to a chat, or commit it to GitHub.</p>
+</div>
+<p>If the folder is gone but you have an old copy of OpenQueue's backups, look in <code>data</code> for files named like <code>backup-2026-12-20.json</code>. OpenQueue keeps the last 7. Close OpenQueue, rename a copy of the newest one to <code>db.json</code>, and start it again. This restores posts and keys. Uploaded files are not in the backup.</p>
+<p>If the PC's tunnel address or OpenQueue's port changed, also do <a href="#tunnel">The tunnel address changed</a>.</p>
+
+<h3>Option B: start the cards over (nothing to copy)</h3>
+<p>You do <strong>not</strong> recreate the apps. Open each developer site, find the same app, and copy the same values again. Then press Connect, because the sign-ins were not saved anywhere else.</p>
+
+<div class="tablewrap"><table>
+  <thead><tr><th>Network</th><th>Paste into OpenQueue</th><th>Where to find it again</th></tr></thead>
+  <tbody>
+    <tr>
+      <td data-label="Network">YouTube</td>
+      <td data-label="Paste into OpenQueue">Client ID, Client secret</td>
+      <td data-label="Where to find it again">Google Cloud, <strong>Google Auth Platform</strong>, <strong>Clients</strong>, open your client. The <strong>Client ID</strong> is shown. The <strong>Client secret is not</strong>: Google shows it only once, when it is created. Press <strong>Add Secret</strong> to make a new one and copy it right away. A client can hold two secrets at most. When the new one works, disable and delete the old one.</td>
+    </tr>
+    <tr>
+      <td data-label="Network">TikTok</td>
+      <td data-label="Paste into OpenQueue">Client key, Client secret</td>
+      <td data-label="Where to find it again">developers.tiktok.com, profile icon, <strong>Manage apps</strong>, open the app, <strong>Credentials</strong>, press the eye icon. If you test with a Sandbox, use the <strong>Sandbox's</strong> key and secret, not the main app's (see <a href="setup.html#tiktok">TikTok, Part 2</a>).</td>
+    </tr>
+    <tr>
+      <td data-label="Network">Facebook and Instagram</td>
+      <td data-label="Paste into OpenQueue">Meta App ID, App secret</td>
+      <td data-label="Where to find it again">developers.facebook.com, <strong>My Apps</strong>, your app, <strong>App settings</strong>, <strong>Basic</strong>. Copy the <strong>App ID</strong>. Press <strong>Show</strong> next to <strong>App secret</strong> (Meta may ask for your Facebook password). The Page ID, Page token and Instagram ID fill themselves in when you press Connect.</td>
+    </tr>
+    <tr>
+      <td data-label="Network">Threads</td>
+      <td data-label="Paste into OpenQueue">Threads App ID, Threads App secret</td>
+      <td data-label="Where to find it again">The same Meta app, the Threads use case, <strong>Settings</strong>. Copy the <strong>Threads App ID</strong> and <strong>Threads App secret</strong>. These are <strong>not</strong> the main app's ID and secret.</td>
+    </tr>
+  </tbody>
+</table></div>
+
+<ol>
+  <li>On each card paste the ID and secret, press that card's <strong>Save</strong>, then <strong>Connect</strong> and sign in.</li>
+  <li>Press <strong>Test connection</strong> on each.</li>
+  <li>If you use a tunnel, paste its address into <strong>Public link</strong> and press <strong>Save settings</strong> at the very bottom of the page. The Save button on a card does not save that box.</li>
+</ol>
+<p>Your scheduled posts and uploaded videos are not in the developer sites, so with Option B they are gone. That is why Option A is better when you can do it.</p>
+
+<h2 id="tunnel">The tunnel address changed</h2>
+<p>A free tunnel gets a new address every time it restarts. It restarts when you close its window, press Ctrl+C in it, or the PC sleeps or restarts. Your <strong>saved sign-ins keep working</strong> for YouTube, TikTok and Facebook posts. The new address matters for two things: pressing a Connect button, and Threads posts and Instagram pictures, which the network downloads from that address while the post goes out.</p>
+
+<ol>
+  <li>Restart the tunnel: <code>cloudflared tunnel --url http://localhost:3939</code>. <strong>Don't press Ctrl+C in its window</strong>, because that stops it. Select the new <code>trycloudflare.com</code> address with the mouse and right-click to copy.</li>
+  <li><strong>In OpenQueue:</strong> Settings, <strong>Public link</strong>, paste it, press <strong>Save settings</strong> at the bottom of the page.</li>
+  <li><strong>On each developer site that uses the tunnel</strong>, add the new redirect address. Copy it from the card in OpenQueue rather than typing it, because the cards now show the new one.
+    <ul>
+      <li><strong>TikTok:</strong> the app or Sandbox, <strong>Login Kit</strong>, <strong>Web</strong> redirect URIs, add it, press <strong>Apply changes</strong>.</li>
+      <li><strong>Threads:</strong> the Threads use case <strong>Settings</strong>, <strong>Redirect Callback URLs</strong>, add it, save.</li>
+      <li><strong>Facebook and Instagram:</strong> only if you used <strong>Connect through the tunnel</strong>. <strong>Facebook Login</strong>, <strong>Settings</strong>, <strong>Valid OAuth Redirect URIs</strong>, add it, save.</li>
+      <li><strong>YouTube:</strong> nothing to do. It uses the localhost address.</li>
+    </ul>
+  </li>
+  <li>Press <strong>Reconnect</strong> on any card that needs it, then <strong>Test connection</strong>.</li>
+</ol>
+<p class="small">Old addresses can stay in the lists. They just stop working. A permanent address (a named tunnel on a domain you own) avoids all of this.</p>
+
+<h2 id="newsecret">You replaced a secret</h2>
+<p>Do this when a secret leaked (it ended up in a chat, an email, a screenshot or a public file) or you simply want a fresh one. The order matters, so nothing stops working in the middle:</p>
+
+<ol>
+  <li><strong>Make the new secret</strong> on the network's developer site (below). Copy it straight away.</li>
+  <li><strong>Paste it</strong> into that card's secret box in OpenQueue, press <strong>Save</strong>.</li>
+  <li><strong>Reconnect</strong> if the network needs it (below), then <strong>Test connection</strong>.</li>
+  <li><strong>Only then</strong> delete or disable the old secret where the network lets you.</li>
+</ol>
+
+<div class="tablewrap"><table>
+  <thead><tr><th>Network</th><th>How to make a new one</th><th>Do you have to reconnect?</th></tr></thead>
+  <tbody>
+    <tr><td data-label="Network">YouTube</td><td data-label="How to make a new one">Google Auth Platform, <strong>Clients</strong>, your client, <strong>Add Secret</strong> (top right of the client's page). The new one shows as Enabled under the old one. After it works, press <strong>Disable</strong> on the old one, then delete it.</td><td data-label="Do you have to reconnect?">Usually no. Reconnect if Test connection fails.</td></tr>
+    <tr><td data-label="Network">TikTok</td><td data-label="How to make a new one">The app's <strong>Credentials</strong> section has a way to regenerate the secret. Do it for the same app or Sandbox you connected with.</td><td data-label="Do you have to reconnect?">Reconnect if Test connection fails.</td></tr>
+    <tr><td data-label="Network">Facebook, Instagram and Threads</td><td data-label="How to make a new one">Meta app, <strong>App settings</strong>, <strong>Basic</strong>, <strong>Reset</strong> next to the App secret. There is no overlap: the old one stops working at once. The Threads app secret is separate, in the Threads use case <strong>Settings</strong>.</td><td data-label="Do you have to reconnect?"><strong>Yes.</strong> Meta says resetting the main app secret revokes the sign-ins already granted to the app, so press <strong>Connect Facebook + Instagram</strong> again. For Threads, press <strong>Connect Threads</strong> after you change its secret too.</td></tr>
+  </tbody>
+</table></div>
+
+<h3>A token leaked, not a secret</h3>
+<p>If a Page token or other sign-in token ended up somewhere public, resetting the secret is not enough. In Facebook, open <strong>Settings</strong>, <strong>Business integrations</strong> (or <strong>Apps and websites</strong>), remove OpenQueue, then press <strong>Connect Facebook + Instagram</strong> in OpenQueue to get a fresh token. For Google, remove OpenQueue under your Google account's third-party access. For TikTok, remove it under the app's connected-apps list in TikTok's settings.</p>
+<p class="small">Never paste a secret or token into a chat, an email or a screenshot while you do this. Paste it only into OpenQueue's boxes.</p>
+
+<h2 id="hosted">Running on the web</h2>
+<p>These are the cases for OpenQueue running on a server such as Render.</p>
+
+<h3>You forgot the password</h3>
+<p>The password is not stored anywhere you can read. Set a new one:</p>
+<ol>
+  <li>Open your service in Render, <strong>Environment</strong>, and edit <code>OQ_PASSWORD</code> to a new value of at least 12 characters. Save.</li>
+  <li>Let Render redeploy (or press <strong>Manual Deploy</strong>).</li>
+  <li>Open your site and sign in with the new password. Every device that was signed in is signed out.</li>
+</ol>
+<p>Your keys, posts and videos live on the server's disk and are not touched by a password change.</p>
+
+<h3>The server's address changed</h3>
+<p>This happens if you create a new service instead of redeploying the old one. A new service has a new <code>.onrender.com</code> address, and a new empty disk unless you move the old one.</p>
+<ol>
+  <li>Open the new address, then <strong>Settings</strong>. Each card shows the new redirect address.</li>
+  <li>Add that address on each developer site, as in <a href="#tunnel">step 3 of the tunnel list</a>.</li>
+  <li>Paste the ID and secret again on each card, as in <a href="#newpc">Option B</a>, and press Connect.</li>
+</ol>
+
+<h3>The server forgot everything</h3>
+<p>A server on a free plan, or one with no disk, loses its files when it restarts. Then every card is blank. Treat it like <a href="#newpc">Everything is blank</a>, Option B. To stop it happening again, move to a paid plan with a disk (see the README's <em>Run it on the web</em>).</p>
+
+<h2 id="done">When you're back: a quick check</h2>
+<ol>
+  <li>Press <strong>Test connection</strong> on every card. Each should show a name.</li>
+  <li>If you use a tunnel, check that <strong>Public link</strong> shows the current address, and that it is saved.</li>
+  <li>Open the <strong>Calendar</strong> and check your scheduled posts are there. Anything stuck as failed: open it and press <strong>Retry failed networks</strong>.</li>
+  <li>If you turned on <strong>Test mode</strong> to practice, turn it off.</li>
+</ol>
+<p>Still stuck? Open <a href="setup.html#problems">When something goes wrong</a> in the setup guide. It lists the exact error messages and what each one means.</p>
+
+<p class="small" style="margin-top:2.5rem">This page ships inside OpenQueue (open it from Settings) and is also on the web, so you can read it on your phone while you work on your PC. Network sites rename buttons now and then. If a screen doesn't match, search the page for the name in bold.</p>
+
+</div>
+</body>
+</html>
